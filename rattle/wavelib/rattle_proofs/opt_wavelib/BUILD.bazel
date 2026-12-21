@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "wavelib_opt",
+    deps = [
+        "//dsp_core",
+        "@rattle//library/std",
+    ],
+    visibility = ["//wavelib:__subpackages__"],
+)
+
+rattle_test(
+    name = "wavelib_opt_test",
+    size = "small",
+    crate = ":wavelib_opt",
+)

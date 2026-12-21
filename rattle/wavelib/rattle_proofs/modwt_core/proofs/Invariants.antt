@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.wavelib_modwt_core.crate.given use
+    imodwt_per_kernel-given, modwt_per_kernel-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub modwt_per_kernel {𝓁} : modwt_per_kernel-given {𝓁, _}
+modwt_per_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-i-measure = λ now. now.n - now.i;
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.t < now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub imodwt_per_kernel {𝓁} : imodwt_per_kernel-given {𝓁, _}
+imodwt_per_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.n)
+    × (length now.out.old ≡ length now.args.out.old);
+  loop-i-measure = λ now. now.n - now.i;
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.t < now.n)
+    × (length now.out.old ≡ length now.args.out.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}

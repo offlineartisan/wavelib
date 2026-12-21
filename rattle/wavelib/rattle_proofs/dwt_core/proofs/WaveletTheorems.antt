@@ -1,0 +1,74 @@
+-- 0-axiom Algebraic Wavelet Theorems over ℚ for `wavelib_dwt_core`.
+
+from Rattle.wavelib_dwt_core.specs use
+    haar_ca_q, haar_cd_q, haar_idwt_x0_q, haar_idwt_x1_q, norm_sq8_q, q2,
+    qmf_dot8_q, qmf_dot8_shift2_q, sym_mirror_left_q, sym_mirror_right_q
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌∙◌, ◌≡◌
+
+-- 1. Haar Perfect Reconstruction (scaled form, unconditionally over ℚ):
+--    idwt(dwt(x0, x1)) = (2*s^2) * (x0, x1).
+pub haar_perfect_recon_x0_scaled_q : (s x0 x1 : ℚ)
+    → haar_idwt_x0_q s (haar_ca_q s x0 x1) (haar_cd_q s x0 x1) ≡ (q2 *ℚ (s *ℚ s)) *ℚ x0
+haar_perfect_recon_x0_scaled_q s x0 x1 = ring (reify atom) unfold alike in tt
+
+pub haar_perfect_recon_x1_scaled_q : (s x0 x1 : ℚ)
+    → haar_idwt_x1_q s (haar_ca_q s x0 x1) (haar_cd_q s x0 x1) ≡ (q2 *ℚ (s *ℚ s)) *ℚ x1
+haar_perfect_recon_x1_scaled_q s x0 x1 = ring (reify atom) unfold alike in tt
+
+-- 2. Haar Exact Perfect Reconstruction under unit-norm condition 2*s^2 = 1:
+--    idwt(dwt(x0, x1)) ≡ (x0, x1).
+pub haar_perfect_recon_x0_q : (s x0 x1 : ℚ)
+    → q2 *ℚ (s *ℚ s) ≡ 𝟙
+    → haar_idwt_x0_q s (haar_ca_q s x0 x1) (haar_cd_q s x0 x1) ≡ x0
+haar_perfect_recon_x0_q s x0 x1 hs =
+    haar_perfect_recon_x0_scaled_q s x0 x1
+    ∙ rw hs (ring (reify atom) unfold alike in tt)
+
+pub haar_perfect_recon_x1_q : (s x0 x1 : ℚ)
+    → q2 *ℚ (s *ℚ s) ≡ 𝟙
+    → haar_idwt_x1_q s (haar_ca_q s x0 x1) (haar_cd_q s x0 x1) ≡ x1
+haar_perfect_recon_x1_q s x0 x1 hs =
+    haar_perfect_recon_x1_scaled_q s x0 x1
+    ∙ rw hs (ring (reify atom) unfold alike in tt)
+
+-- 3. Haar Parseval Energy Conservation (scaled & exact unit-norm forms):
+--    |cA|^2 + |cD|^2 = (2*s^2) * (x0^2 + x1^2).
+pub haar_parseval_scaled_q : (s x0 x1 : ℚ)
+    → haar_ca_q s x0 x1 *ℚ haar_ca_q s x0 x1 +ℚ haar_cd_q s x0 x1 *ℚ haar_cd_q s x0 x1
+      ≡ (q2 *ℚ (s *ℚ s)) *ℚ (x0 *ℚ x0 +ℚ x1 *ℚ x1)
+haar_parseval_scaled_q s x0 x1 = ring (reify atom) unfold alike in tt
+
+pub haar_parseval_q : (s x0 x1 : ℚ)
+    → q2 *ℚ (s *ℚ s) ≡ 𝟙
+    → haar_ca_q s x0 x1 *ℚ haar_ca_q s x0 x1 +ℚ haar_cd_q s x0 x1 *ℚ haar_cd_q s x0 x1
+      ≡ x0 *ℚ x0 +ℚ x1 *ℚ x1
+haar_parseval_q s x0 x1 hs =
+    haar_parseval_scaled_q s x0 x1
+    ∙ rw hs (ring (reify atom) unfold alike in tt)
+
+-- 4. QMF Alternating-Sign Orthogonality for 8-tap wavelets (DB4 / SYM4):
+--    <lpd, hpd> ≡ 0 at shift 0 and shift 2, and ||hpd||^2 ≡ ||lpd||^2.
+pub qmf_orthogonality_8_q : (h0 h1 h2 h3 h4 h5 h6 h7 : ℚ)
+    → qmf_dot8_q h0 h1 h2 h3 h4 h5 h6 h7 ≡ 𝟘
+qmf_orthogonality_8_q h0 h1 h2 h3 h4 h5 h6 h7 = ring (reify atom) unfold alike in tt
+
+pub qmf_orthogonality_8_shift2_q : (h0 h1 h2 h3 h4 h5 h6 h7 : ℚ)
+    → qmf_dot8_shift2_q h0 h1 h2 h3 h4 h5 h6 h7 ≡ 𝟘
+qmf_orthogonality_8_shift2_q h0 h1 h2 h3 h4 h5 h6 h7 = ring (reify atom) unfold alike in tt
+
+pub qmf_norm_preserved_8_q : (h0 h1 h2 h3 h4 h5 h6 h7 : ℚ)
+    → norm_sq8_q (𝟘 -ℚ h7) h6 (𝟘 -ℚ h5) h4 (𝟘 -ℚ h3) h2 (𝟘 -ℚ h1) h0
+      ≡ norm_sq8_q h0 h1 h2 h3 h4 h5 h6 h7
+qmf_norm_preserved_8_q h0 h1 h2 h3 h4 h5 h6 h7 = ring (reify atom) unfold alike in tt
+
+-- 5. Symmetric Boundary Mirror Involution (left and right half-point reflections):
+--    mirror_left(mirror_left(x)) ≡ x, mirror_right(n, mirror_right(n, x)) ≡ x.
+pub sym_mirror_left_involution_q : (idx : ℚ)
+    → sym_mirror_left_q (sym_mirror_left_q idx) ≡ idx
+sym_mirror_left_involution_q idx = ring (reify atom) unfold alike in tt
+
+pub sym_mirror_right_involution_q : (n idx : ℚ)
+    → sym_mirror_right_q n (sym_mirror_right_q n idx) ≡ idx
+sym_mirror_right_involution_q n idx = ring (reify atom) unfold alike in tt

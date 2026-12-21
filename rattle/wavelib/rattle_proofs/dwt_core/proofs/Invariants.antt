@@ -1,0 +1,60 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌
+from Rattle.wavelib_dwt_core.crate.given use
+    dwt_per_kernel-given, dwt_sym_kernel-given, idwt_per_kernel-given, idwt_sym_kernel-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub dwt_per_kernel {𝓁} : dwt_per_kernel-given {𝓁, _}
+dwt_per_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-i-measure = λ now. now.len_ca - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.len_avg)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub dwt_sym_kernel {𝓁} : dwt_sym_kernel-given {𝓁, _}
+dwt_sym_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-i-measure = λ now. now.len_ca - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.len_avg)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub idwt_per_kernel {𝓁} : idwt_per_kernel-given {𝓁, _}
+idwt_per_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.iters)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-i-measure = λ now. now.iters - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+}
+
+abbrev pub idwt_sym_kernel {𝓁} : idwt_sym_kernel-given {𝓁, _}
+idwt_sym_kernel = record {
+  loop-i = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-i-measure = λ now. now.len_ca - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+}

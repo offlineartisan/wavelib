@@ -1,0 +1,244 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+from Rattle.wavelib_opt.crate.given use
+    dwt_per_scalar_one-given,
+    dwt_sym_scalar_one-given,
+    idwt_per_scalar_one-given,
+    idwt_sym_scalar_one-given,
+    imodwt_per_scalar_one-given,
+    modwt_per_scalar_one-given,
+    opt_dwt_per_kernel-given,
+    opt_dwt_sym_kernel-given,
+    opt_idwt_per_kernel-given,
+    opt_idwt_sym_kernel-given,
+    opt_imodwt_per_kernel-given,
+    opt_modwt_per_kernel-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub dwt_per_scalar_one {𝓁} : dwt_per_scalar_one-given {𝓁, _}
+dwt_per_scalar_one = record {
+  loop-l = λ now.
+    (now.l ≤ now.len_avg)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub dwt_sym_scalar_one {𝓁} : dwt_sym_scalar_one-given {𝓁, _}
+dwt_sym_scalar_one = record {
+  loop-l = λ now.
+    (now.l ≤ now.len_avg)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub idwt_per_scalar_one {𝓁} : idwt_per_scalar_one-given {𝓁, _}
+idwt_per_scalar_one = record {
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+}
+
+abbrev pub idwt_sym_scalar_one {𝓁} : idwt_sym_scalar_one-given {𝓁, _}
+idwt_sym_scalar_one = record {
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+}
+
+abbrev pub modwt_per_scalar_one {𝓁} : modwt_per_scalar_one-given {𝓁, _}
+modwt_per_scalar_one = record {
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.t < now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub imodwt_per_scalar_one {𝓁} : imodwt_per_scalar_one-given {𝓁, _}
+imodwt_per_scalar_one = record {
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.t < now.n)
+    × (length now.out.old ≡ length now.args.out.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+}
+
+abbrev pub opt_dwt_per_kernel {𝓁} : opt_dwt_per_kernel-given {𝓁, _}
+opt_dwt_per_kernel = record {
+  pre = λ now.
+    (now.i ≤ now.pre_end)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  pre-measure = λ now. now.pre_end - now.i;
+  vec8 = λ now.
+    (2 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vec8-measure = λ now. now.len_ca - now.i;
+  vecg = λ now.
+    (now.l2 / 2 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vecg-measure = λ now. now.len_ca - now.i;
+  loop-q = λ now.
+    (now.q ≤ now.l2)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-q-measure = λ now. now.l2 - now.q;
+  tail = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  tail-measure = λ now. now.len_ca - now.i;
+}
+
+abbrev pub opt_dwt_sym_kernel {𝓁} : opt_dwt_sym_kernel-given {𝓁, _}
+opt_dwt_sym_kernel = record {
+  pre = λ now.
+    (now.i ≤ now.pre_end)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  pre-measure = λ now. now.pre_end - now.i;
+  vec8 = λ now.
+    (3 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vec8-measure = λ now. now.len_ca - now.i;
+  vecg = λ now.
+    (now.l2 - 1 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vecg-measure = λ now. now.len_ca - now.i;
+  loop-q = λ now.
+    (now.q ≤ now.l2)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-q-measure = λ now. now.l2 - now.q;
+  tail = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  tail-measure = λ now. now.len_ca - now.i;
+}
+
+abbrev pub opt_idwt_per_kernel {𝓁} : opt_idwt_per_kernel-given {𝓁, _}
+opt_idwt_per_kernel = record {
+  pre = λ now.
+    (now.i ≤ now.pre_end)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  pre-measure = λ now. now.pre_end - now.i;
+  vec4 = λ now.
+    (3 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  vec4-measure = λ now. now.len_ca - now.i;
+  vecg = λ now.
+    (now.l2 - 1 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  vecg-measure = λ now. now.len_ca - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+  tail = λ now.
+    (now.i ≤ now.iters)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  tail-measure = λ now. now.iters - now.i;
+}
+
+abbrev pub opt_idwt_sym_kernel {𝓁} : opt_idwt_sym_kernel-given {𝓁, _}
+opt_idwt_sym_kernel = record {
+  pre = λ now.
+    (now.i ≤ now.pre_end)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  pre-measure = λ now. now.pre_end - now.i;
+  vec4 = λ now.
+    (3 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  vec4-measure = λ now. now.len_ca - now.i;
+  vecg = λ now.
+    (now.l2 - 1 ≤ now.i)
+    × (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  vecg-measure = λ now. now.len_ca - now.i;
+  loop-l = λ now.
+    (now.l ≤ now.l2)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  loop-l-measure = λ now. now.l2 - now.l;
+  tail = λ now.
+    (now.i ≤ now.len_ca)
+    × (length now.x_lp.old ≡ length now.args.x_lp.old);
+  tail-measure = λ now. now.len_ca - now.i;
+}
+
+abbrev pub opt_modwt_per_kernel {𝓁} : opt_modwt_per_kernel-given {𝓁, _}
+opt_modwt_per_kernel = record {
+  pre = λ now.
+    (now.i ≤ now.pre_end)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  pre-measure = λ now. now.pre_end - now.i;
+  vec8 = λ now.
+    (now.span ≤ now.i)
+    × (now.i ≤ now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vec8-measure = λ now. now.n - now.i;
+  vecg = λ now.
+    (now.span ≤ now.i)
+    × (now.i ≤ now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  vecg-measure = λ now. now.n - now.i;
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.off ≤ now.i)
+    × (now.off + (now.len_avg - now.l) * now.m ≤ now.i)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+  tail = λ now.
+    (now.i ≤ now.n)
+    × (length now.ca.old ≡ length now.args.ca.old)
+    × (length now.cd.old ≡ length now.args.cd.old);
+  tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub opt_imodwt_per_kernel {𝓁} : opt_imodwt_per_kernel-given {𝓁, _}
+opt_imodwt_per_kernel = record {
+  vec8 = λ now.
+    (now.i ≤ now.vec_end)
+    × (length now.out.old ≡ length now.args.out.old);
+  vec8-measure = λ now. now.vec_end - now.i;
+  vecg = λ now.
+    (now.i ≤ now.vec_end)
+    × (length now.out.old ≡ length now.args.out.old);
+  vecg-measure = λ now. now.vec_end - now.i;
+  loop-l = λ now.
+    (1 ≤ now.l)
+    × (now.l ≤ now.len_avg)
+    × (now.off + (now.len_avg - now.l) * now.m ≤ now.span)
+    × (length now.out.old ≡ length now.args.out.old);
+  loop-l-measure = λ now. now.len_avg - now.l;
+  tail = λ now.
+    (now.i ≤ now.n)
+    × (length now.out.old ≡ length now.args.out.old);
+  tail-measure = λ now. now.n - now.i;
+}

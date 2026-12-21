@@ -1,0 +1,29 @@
+-- Exact rational (ℚ) algebraic specifications for 1D MODWT/IMODWT
+-- (shift-invariant Haar perfect reconstruction and Parseval energy conservation).
+
+pub from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+abbrev pub q2 : ℚ
+q2 = 𝟙 +ℚ 𝟙
+
+abbrev pub q4 : ℚ
+q4 = q2 *ℚ q2
+
+-- Unnormalized (2x) Haar MODWT scaling/wavelet outputs at index t:
+--   2 * V_t = x_t + x_{t-1}
+--   2 * W_t = -x_t + x_{t-1}
+-- (Since true Haar MODWT filters are [1/2, 1/2] and [-1/2, 1/2].)
+
+abbrev pub modwt_haar_v2_q : ℚ → ℚ → ℚ
+modwt_haar_v2_q x_curr x_prev = x_curr +ℚ x_prev
+
+abbrev pub modwt_haar_w2_q : ℚ → ℚ → ℚ
+modwt_haar_w2_q x_curr x_prev = (𝟘 -ℚ x_curr) +ℚ x_prev
+
+-- Unnormalized (4x) Haar IMODWT reconstruction at index t:
+--   4 * x_hat_t = (2*V_t - 2*W_t) + (2*V_{t+1} + 2*W_{t+1})
+--               = (x_t + x_{t-1} - (-x_t + x_{t-1})) + (x_{t+1} + x_t + (-x_{t+1} + x_t))
+--               = 4 * x_t.
+abbrev pub imodwt_haar_recon4_q : ℚ → ℚ → ℚ → ℚ → ℚ
+imodwt_haar_recon4_q v_curr w_curr v_next w_next =
+    (v_curr -ℚ w_curr) +ℚ (v_next +ℚ w_next)

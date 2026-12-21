@@ -1,0 +1,29 @@
+-- 0-axiom Algebraic MODWT/IMODWT Theorems over ℚ for `wavelib_modwt_core`.
+
+from Rattle.wavelib_modwt_core.specs use
+    imodwt_haar_recon4_q, modwt_haar_v2_q, modwt_haar_w2_q, q4
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, ◌+◌ as ◌+ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌≡◌
+
+-- 1. MODWT Haar Exact Shift-Invariant Perfect Reconstruction over ℚ:
+--    For any neighboring samples (x_prev, x_curr, x_next),
+--    4 * imodwt(modwt(x))_curr ≡ 4 * x_curr.
+pub modwt_haar_perfect_recon_q : (x_prev x_curr x_next : ℚ)
+    → imodwt_haar_recon4_q
+        (modwt_haar_v2_q x_curr x_prev)
+        (modwt_haar_w2_q x_curr x_prev)
+        (modwt_haar_v2_q x_next x_curr)
+        (modwt_haar_w2_q x_next x_curr)
+      ≡ q4 *ℚ x_curr
+modwt_haar_perfect_recon_q x_prev x_curr x_next = ring (reify atom) unfold alike in tt
+
+-- 2. MODWT Haar Exact Parseval Energy Conservation (2-sample periodic ring):
+--    (2*V0)^2 + (2*V1)^2 + (2*W0)^2 + (2*W1)^2 ≡ 4 * (x0^2 + x1^2).
+pub modwt_haar_parseval_2_q : (x0 x1 : ℚ)
+    → modwt_haar_v2_q x0 x1 *ℚ modwt_haar_v2_q x0 x1
+      +ℚ modwt_haar_v2_q x1 x0 *ℚ modwt_haar_v2_q x1 x0
+      +ℚ modwt_haar_w2_q x0 x1 *ℚ modwt_haar_w2_q x0 x1
+      +ℚ modwt_haar_w2_q x1 x0 *ℚ modwt_haar_w2_q x1 x0
+      ≡ q4 *ℚ (x0 *ℚ x0 +ℚ x1 *ℚ x1)
+modwt_haar_parseval_2_q x0 x1 = ring (reify atom) unfold alike in tt

@@ -1,0 +1,65 @@
+-- Exact rational (ℚ) algebraic specifications for 1D DWT/IDWT wavelets
+-- (Haar perfect reconstruction, Haar Parseval energy, QMF orthogonality,
+-- and symmetric boundary mirror reflection).
+
+from RattleFloats.Solve.Rat use alike, atom, ring
+pub from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+abbrev pub q2 : ℚ
+q2 = 𝟙 +ℚ 𝟙
+
+-- Unnormalized Haar analysis/synthesis over ℚ (exact scaling factor s = 1/sqrt(2)
+-- parameterized so 2 * s^2 = 1, plus unscaled integer-coefficient forms).
+
+abbrev pub haar_ca_q : ℚ → ℚ → ℚ → ℚ
+haar_ca_q s x0 x1 = s *ℚ x0 +ℚ s *ℚ x1
+
+abbrev pub haar_cd_q : ℚ → ℚ → ℚ → ℚ
+haar_cd_q s x0 x1 = (𝟘 -ℚ s) *ℚ x0 +ℚ s *ℚ x1
+
+abbrev pub haar_idwt_x0_q : ℚ → ℚ → ℚ → ℚ
+haar_idwt_x0_q s a d = s *ℚ a +ℚ (𝟘 -ℚ s) *ℚ d
+
+abbrev pub haar_idwt_x1_q : ℚ → ℚ → ℚ → ℚ
+haar_idwt_x1_q s a d = s *ℚ a +ℚ s *ℚ d
+
+-- 8-tap QMF highpass filter derived from lowpass filter [h0..h7]:
+--   hpd[l] = (-1)^(l+1) * lpd[7 - l]
+-- matching rafat/wavelib DB4 and SYM4 filter tables.
+
+abbrev pub qmf_dot8_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+qmf_dot8_q h0 h1 h2 h3 h4 h5 h6 h7 =
+    h0 *ℚ (𝟘 -ℚ h7)
+    +ℚ h1 *ℚ h6
+    +ℚ h2 *ℚ (𝟘 -ℚ h5)
+    +ℚ h3 *ℚ h4
+    +ℚ h4 *ℚ (𝟘 -ℚ h3)
+    +ℚ h5 *ℚ h2
+    +ℚ h6 *ℚ (𝟘 -ℚ h1)
+    +ℚ h7 *ℚ h0
+
+-- Even-shift (shift = 2) QMF orthogonality: sum_{l=2}^7 h[l] * g[l - 2] = 0.
+abbrev pub qmf_dot8_shift2_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+qmf_dot8_shift2_q _ _ h2 h3 h4 h5 h6 h7 =
+    h2 *ℚ (𝟘 -ℚ h7)
+    +ℚ h3 *ℚ h6
+    +ℚ h4 *ℚ (𝟘 -ℚ h5)
+    +ℚ h5 *ℚ h4
+    +ℚ h6 *ℚ (𝟘 -ℚ h3)
+    +ℚ h7 *ℚ h2
+
+-- Norm-squared of an 8-tap filter.
+abbrev pub norm_sq8_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+norm_sq8_q a0 a1 a2 a3 a4 a5 a6 a7 =
+    a0 *ℚ a0 +ℚ a1 *ℚ a1 +ℚ a2 *ℚ a2 +ℚ a3 *ℚ a3
+    +ℚ a4 *ℚ a4 +ℚ a5 *ℚ a5 +ℚ a6 *ℚ a6 +ℚ a7 *ℚ a7
+
+-- Symmetric boundary half-point mirror maps (matching wavelib dwt_sym_stride):
+--   left mirror:  idx -> -idx - 1
+--   right mirror: idx -> 2*n - idx - 1
+
+abbrev pub sym_mirror_left_q : ℚ → ℚ
+sym_mirror_left_q idx = (𝟘 -ℚ idx) -ℚ 𝟙
+
+abbrev pub sym_mirror_right_q : ℚ → ℚ → ℚ
+sym_mirror_right_q n idx = (q2 *ℚ n -ℚ idx) -ℚ 𝟙

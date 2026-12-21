@@ -1,0 +1,110 @@
+{
+  "slug": "wavelib",
+  "rounds": 15,
+  "seed": 20261221,
+  "cpu": 0,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "git_commit": "14de1df4f05202a6ff4996af5f0cdbc3d378bc7e",
+  "platform": "Linux-7.3.6-11-omarchy-x86_64-with-glibc2.44",
+  "summary": {
+    "dwt_db4_65536_j5/fwd": {
+      "orig_us": 494.141,
+      "orig_p99_us": 507.682,
+      "rattle_opt_us": 89.196,
+      "rattle_opt_p99_us": 91.769,
+      "backport_us": 73.013,
+      "backport_p99_us": 78.144,
+      "rattle_speedup": 5.539945737477018,
+      "backport_speedup": 6.7678495610370755,
+      "capture_pct": 103.99634518267914
+    },
+    "dwt_db4_65536_j5/inv": {
+      "orig_us": 625.665,
+      "orig_p99_us": 641.108,
+      "rattle_opt_us": 75.126,
+      "rattle_opt_p99_us": 78.931,
+      "backport_us": 76.259,
+      "backport_p99_us": 78.99,
+      "rattle_speedup": 8.328208609535979,
+      "backport_speedup": 8.204474225992998,
+      "capture_pct": 99.79420168235129
+    },
+    "dwt_db4_65536_j5/rt": {
+      "orig_us": 1158.894,
+      "orig_p99_us": 1175.372,
+      "rattle_opt_us": 167.969,
+      "rattle_opt_p99_us": 179.077,
+      "backport_us": 142.987,
+      "backport_p99_us": 147.15,
+      "rattle_speedup": 6.899451684537028,
+      "backport_speedup": 8.104890654395156,
+      "capture_pct": 102.52107879001943
+    },
+    "dwt_db4_1024_j4_sym/fwd": {
+      "orig_us": 5.449,
+      "orig_p99_us": 5.799,
+      "rattle_opt_us": 1.583,
+      "rattle_opt_p99_us": 1.665,
+      "backport_us": 1.273,
+      "backport_p99_us": 1.422,
+      "rattle_speedup": 3.442198357548958,
+      "backport_speedup": 4.280439905734486,
+      "capture_pct": 108.01862390067254
+    },
+    "dwt_db4_1024_j4_sym/inv": {
+      "orig_us": 3.689,
+      "orig_p99_us": 3.863,
+      "rattle_opt_us": 1.044,
+      "rattle_opt_p99_us": 1.104,
+      "backport_us": 1.092,
+      "backport_p99_us": 1.205,
+      "rattle_speedup": 3.533524904214559,
+      "backport_speedup": 3.378205128205128,
+      "capture_pct": 98.18525519848771
+    },
+    "dwt_db4_1024_j4_sym/rt": {
+      "orig_us": 9.167,
+      "orig_p99_us": 9.568,
+      "rattle_opt_us": 2.659,
+      "rattle_opt_p99_us": 2.811,
+      "backport_us": 2.382,
+      "backport_p99_us": 2.584,
+      "rattle_speedup": 3.447536667920271,
+      "backport_speedup": 3.8484466834592777,
+      "capture_pct": 104.25629993853718
+    },
+    "modwt_db4_1024_j3/fwd": {
+      "orig_us": 16.131,
+      "orig_p99_us": 17.171,
+      "rattle_opt_us": 2.994,
+      "rattle_opt_p99_us": 3.229,
+      "backport_us": 2.793,
+      "backport_p99_us": 2.879,
+      "rattle_speedup": 5.387775551102204,
+      "backport_speedup": 5.775510204081632,
+      "capture_pct": 101.5300296871432
+    },
+    "modwt_db4_1024_j3/inv": {
+      "orig_us": 17.074,
+      "orig_p99_us": 17.728,
+      "rattle_opt_us": 3.12,
+      "rattle_opt_p99_us": 3.248,
+      "backport_us": 3.125,
+      "backport_p99_us": 3.268,
+      "rattle_speedup": 5.472435897435898,
+      "backport_speedup": 5.46368,
+      "capture_pct": 99.96416798050738
+    },
+    "modwt_db4_1024_j3/rt": {
+      "orig_us": 33.192,
+      "orig_p99_us": 35.089,
+      "rattle_opt_us": 6.201,
+      "rattle_opt_p99_us": 6.548,
+      "backport_us": 6.014,
+      "backport_p99_us": 6.277,
+      "rattle_speedup": 5.352685050798259,
+      "backport_speedup": 5.519122048553375,
+      "capture_pct": 100.69282353377051
+    }
+  }
+}

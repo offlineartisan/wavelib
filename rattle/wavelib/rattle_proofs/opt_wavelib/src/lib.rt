@@ -1,0 +1,1059 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Roofline-optimized proved `#![total]` 0-axiom `f64x4` AVX2 SIMD kernels for `rafat/wavelib`.
+//!
+//! Splits boundary iterations from branch-free 4-output-wide `f64x4` interior loops while
+//! preserving exact left-to-right IEEE-754 `binary64` operation order (`0 ULP`).
+
+use core::ops::{Add, Mul};
+use core::simd::prelude::*;
+
+#[inline(always)]
+fn add64(a: f64, b: f64) -> f64 {
+    a.add(b)
+}
+
+#[inline(always)]
+fn mul64(a: f64, b: f64) -> f64 {
+    a.mul(b)
+}
+
+#[inline(always)]
+fn load_f64x4(s: &[f64], off: usize) -> f64x4
+    requires { off + 4 ≤ length s.now }
+{
+    unsafe { f64x4::from_slice_unchecked(s.split_at(off).1) }
+}
+
+#[inline(always)]
+fn store_f64x4(s: &mut [f64], off: usize, v: f64x4)
+    requires { off + 4 ≤ length s.old }
+    ensures { length s.new ≡ length s.old }
+{
+    unsafe { v.copy_to_slice_unchecked(s.split_at_mut(off).1) };
+}
+
+/// Proved 4-wide IEEE-754 `binary64` MAC matching exact scalar `acc + tap * x`.
+#[inline(always)]
+pub fn dwt_mac_f64x4(acc: f64x4, tap: f64x4, x: f64x4) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.dwt_mac64
+                (specs.lane_f64 acc l) (specs.lane_f64 tap l) (specs.lane_f64 x l)
+    }
+{
+    let p = tap * x;
+    acc + p
+}
+
+/// Proved 4-wide IEEE-754 `binary64` synthesis MAC matching exact scalar `acc + (lp * a + hp * d)`.
+#[inline(always)]
+pub fn idwt_mac_f64x4(acc: f64x4, lp: f64x4, a: f64x4, hp: f64x4, d: f64x4) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.idwt_mac64
+                (specs.lane_f64 acc l)
+                (specs.lane_f64 lp l)
+                (specs.lane_f64 a l)
+                (specs.lane_f64 hp l)
+                (specs.lane_f64 d l)
+    }
+{
+    let p1 = lp * a;
+    let p2 = hp * d;
+    let s = p1 + p2;
+    acc + s
+}
+
+#[inline(always)]
+fn dwt_per_scalar_one(
+    i: usize,
+    inp: &[f64],
+    lpd: &[f64],
+    hpd: &[f64],
+    ca: &mut [f64],
+    cd: &mut [f64],
+)
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + 1)
+        × (i < length ca.old)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let n = inp.len();
+    let l2 = len_avg / 2;
+    let isodd = n % 2;
+    let t = 2 * i + l2;
+    let mut sum_a: f64 = 0.0;
+    let mut sum_d: f64 = 0.0;
+    let mut l: usize = 0;
+    while l < len_avg {
+        let idx = if t >= l {
+            let d = t - l;
+            if d < n {
+                d
+            } else {
+                let over = d - n;
+                if isodd == 0 {
+                    over
+                } else if over != 0 {
+                    over - 1
+                } else {
+                    n - 1
+                }
+            }
+        } else {
+            let neg = l - t;
+            if isodd == 0 {
+                n - neg
+            } else if neg != 1 {
+                n + 1 - neg
+            } else {
+                n - 1
+            }
+        };
+        let sample = inp[idx];
+        sum_a = add64(sum_a, mul64(lpd[l], sample));
+        sum_d = add64(sum_d, mul64(hpd[l], sample));
+        l += 1;
+    }
+    ca[i] = sum_a;
+    cd[i] = sum_d;
+}
+
+#[inline(always)]
+fn dwt_sym_scalar_one(
+    i: usize,
+    inp: &[f64],
+    lpd: &[f64],
+    hpd: &[f64],
+    ca: &mut [f64],
+    cd: &mut [f64],
+)
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + length lpd.now - 1)
+        × (i < length ca.old)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let n = inp.len();
+    let t = 2 * i + 1;
+    let mut sum_a: f64 = 0.0;
+    let mut sum_d: f64 = 0.0;
+    let mut l: usize = 0;
+    while l < len_avg {
+        let idx = if t >= l {
+            let d = t - l;
+            if d < n {
+                d
+            } else {
+                2 * n - d - 1
+            }
+        } else {
+            (l - t) - 1
+        };
+        let sample = inp[idx];
+        sum_a = add64(sum_a, mul64(lpd[l], sample));
+        sum_d = add64(sum_d, mul64(hpd[l], sample));
+        l += 1;
+    }
+    ca[i] = sum_a;
+    cd[i] = sum_d;
+}
+
+#[inline(always)]
+fn idwt_per_scalar_one(
+    i: usize,
+    ca: &[f64],
+    cd: &[f64],
+    lpr: &[f64],
+    hpr: &[f64],
+    x_lp: &mut [f64],
+)
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length lpr.now / 2 ≤ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * (length ca.now + length lpr.now / 2 - 1) ≤ length x_lp.old)
+        × (i < length ca.now + length lpr.now / 2 - 1)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let len_ca = ca.len();
+    let l2 = len_avg / 2;
+    let m = 2 * i;
+    let n = m + 1;
+    let mut sum_m: f64 = 0.0;
+    let mut sum_n: f64 = 0.0;
+    let mut l: usize = 0;
+    while l < l2 {
+        let t = 2 * l;
+        let idx = if i >= l {
+            let d = i - l;
+            if d < len_ca {
+                d
+            } else {
+                d - len_ca
+            }
+        } else {
+            len_ca - (l - i)
+        };
+        let a = ca[idx];
+        let d = cd[idx];
+        sum_m = add64(sum_m, add64(mul64(lpr[t], a), mul64(hpr[t], d)));
+        sum_n = add64(sum_n, add64(mul64(lpr[t + 1], a), mul64(hpr[t + 1], d)));
+        l += 1;
+    }
+    x_lp[m] = sum_m;
+    x_lp[n] = sum_n;
+}
+
+#[inline(always)]
+fn idwt_sym_scalar_one(
+    i: usize,
+    ca: &[f64],
+    cd: &[f64],
+    lpr: &[f64],
+    hpr: &[f64],
+    x_lp: &mut [f64],
+)
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * length ca.now ≤ length x_lp.old)
+        × (i < length ca.now)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let l2 = len_avg / 2;
+    let m = 2 * i;
+    let n = m + 1;
+    let mut sum_m: f64 = 0.0;
+    let mut sum_n: f64 = 0.0;
+    let mut l: usize = 0;
+    while l < l2 {
+        let t = 2 * l;
+        if i >= l {
+            let idx = i - l;
+            let a = ca[idx];
+            let d = cd[idx];
+            sum_m = add64(sum_m, add64(mul64(lpr[t], a), mul64(hpr[t], d)));
+            sum_n = add64(sum_n, add64(mul64(lpr[t + 1], a), mul64(hpr[t + 1], d)));
+        }
+        l += 1;
+    }
+    x_lp[m] = sum_m;
+    x_lp[n] = sum_n;
+}
+
+#[inline(always)]
+fn modwt_per_scalar_one(
+    i: usize,
+    step: usize,
+    rem: usize,
+    inp: &[f64],
+    filt_l: &[f64],
+    filt_h: &[f64],
+    ca: &mut [f64],
+    cd: &mut [f64],
+)
+    requires {
+        (1 ≤ length filt_l.now)
+        × (length filt_h.now ≡ length filt_l.now)
+        × (1 ≤ length inp.now)
+        × (length ca.old ≡ length inp.now)
+        × (length cd.old ≡ length inp.now)
+        × (step < length inp.now)
+        × (rem ≡ length inp.now - step)
+        × (i < length inp.now)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = filt_l.len();
+    let n = inp.len();
+    let mut t = i;
+    let x0 = inp[t];
+    let mut sum_a = mul64(filt_l[0], x0);
+    let mut sum_d = mul64(filt_h[0], x0);
+    let mut l: usize = 1;
+    while l < len_avg {
+        t = if t >= step { t - step } else { t + rem };
+        let sample = inp[t];
+        sum_a = add64(sum_a, mul64(filt_l[l], sample));
+        sum_d = add64(sum_d, mul64(filt_h[l], sample));
+        l += 1;
+    }
+    ca[i] = sum_a;
+    cd[i] = sum_d;
+}
+
+#[inline(always)]
+fn imodwt_per_scalar_one(
+    i: usize,
+    step: usize,
+    rem: usize,
+    ca: &[f64],
+    cd: &[f64],
+    filt_l: &[f64],
+    filt_h: &[f64],
+    out: &mut [f64],
+)
+    requires {
+        (1 ≤ length filt_l.now)
+        × (length filt_h.now ≡ length filt_l.now)
+        × (1 ≤ length ca.now)
+        × (length cd.now ≡ length ca.now)
+        × (length out.old ≡ length ca.now)
+        × (step < length ca.now)
+        × (rem ≡ length ca.now - step)
+        × (i < length ca.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    let len_avg = filt_l.len();
+    let n = ca.len();
+    let mut t = i;
+    let mut sum = add64(mul64(filt_l[0], ca[t]), mul64(filt_h[0], cd[t]));
+    let mut l: usize = 1;
+    while l < len_avg {
+        t = if t < rem { t + step } else { t - rem };
+        sum = add64(sum, add64(mul64(filt_l[l], ca[t]), mul64(filt_h[l], cd[t])));
+        l += 1;
+    }
+    out[i] = sum;
+}
+
+/// Optimized 4-output-wide `f64x4` periodic 1D DWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_dwt_per_kernel(inp: &[f64], lpd: &[f64], hpd: &[f64], ca: &mut [f64], cd: &mut [f64])
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + 1)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let len_ca = ca.len();
+    let n = inp.len();
+    let l2 = len_avg / 2;
+    let i_start = l2 / 2;
+    let pre_end = if i_start < len_ca { i_start } else { len_ca };
+
+    let mut i: usize = 0;
+    'pre: while i < pre_end {
+        dwt_per_scalar_one(i, inp, lpd, hpd, ca, cd);
+        i += 1;
+    }
+
+    if i == i_start && len_avg == 8 {
+        let lp0 = f64x4::splat(lpd[0]);
+        let lp1 = f64x4::splat(lpd[1]);
+        let lp2 = f64x4::splat(lpd[2]);
+        let lp3 = f64x4::splat(lpd[3]);
+        let lp4 = f64x4::splat(lpd[4]);
+        let lp5 = f64x4::splat(lpd[5]);
+        let lp6 = f64x4::splat(lpd[6]);
+        let lp7 = f64x4::splat(lpd[7]);
+        let hp0 = f64x4::splat(hpd[0]);
+        let hp1 = f64x4::splat(hpd[1]);
+        let hp2 = f64x4::splat(hpd[2]);
+        let hp3 = f64x4::splat(hpd[3]);
+        let hp4 = f64x4::splat(hpd[4]);
+        let hp5 = f64x4::splat(hpd[5]);
+        let hp6 = f64x4::splat(hpd[6]);
+        let hp7 = f64x4::splat(hpd[7]);
+
+        'vec8: while i + 4 <= len_ca && 2 * i + 11 <= n {
+            let base = 2 * i - 3;
+            let w0 = load_f64x4(inp, base);
+            let w2 = load_f64x4(inp, base + 2);
+            let w4 = load_f64x4(inp, base + 4);
+            let w6 = load_f64x4(inp, base + 6);
+            let w8 = load_f64x4(inp, base + 8);
+            let w10 = load_f64x4(inp, base + 10);
+
+            let (e0, o0) = w6.deinterleave(w10);
+            let mut sum_a = dwt_mac_f64x4(f64x4::splat(0.0), lp0, o0);
+            let mut sum_d = dwt_mac_f64x4(f64x4::splat(0.0), hp0, o0);
+            sum_a = dwt_mac_f64x4(sum_a, lp1, e0);
+            sum_d = dwt_mac_f64x4(sum_d, hp1, e0);
+
+            let (e1, o1) = w4.deinterleave(w8);
+            sum_a = dwt_mac_f64x4(sum_a, lp2, o1);
+            sum_d = dwt_mac_f64x4(sum_d, hp2, o1);
+            sum_a = dwt_mac_f64x4(sum_a, lp3, e1);
+            sum_d = dwt_mac_f64x4(sum_d, hp3, e1);
+
+            let (e2, o2) = w2.deinterleave(w6);
+            sum_a = dwt_mac_f64x4(sum_a, lp4, o2);
+            sum_d = dwt_mac_f64x4(sum_d, hp4, o2);
+            sum_a = dwt_mac_f64x4(sum_a, lp5, e2);
+            sum_d = dwt_mac_f64x4(sum_d, hp5, e2);
+
+            let (e3, o3) = w0.deinterleave(w4);
+            sum_a = dwt_mac_f64x4(sum_a, lp6, o3);
+            sum_d = dwt_mac_f64x4(sum_d, hp6, o3);
+            sum_a = dwt_mac_f64x4(sum_a, lp7, e3);
+            sum_d = dwt_mac_f64x4(sum_d, hp7, e3);
+
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    } else if i == i_start {
+        'vecg: while i + 4 <= len_ca && 2 * i + l2 + 7 <= n {
+            let mut sum_a = f64x4::splat(0.0);
+            let mut sum_d = f64x4::splat(0.0);
+            let mut q: usize = 0;
+            while q < l2 {
+                let p = 2 * i + l2 - 1 - 2 * q;
+                let v0 = load_f64x4(inp, p);
+                let v1 = load_f64x4(inp, p + 4);
+                let (even, odd) = v0.deinterleave(v1);
+                let l0 = 2 * q;
+                let l1 = l0 + 1;
+                sum_a = dwt_mac_f64x4(sum_a, f64x4::splat(lpd[l0]), odd);
+                sum_d = dwt_mac_f64x4(sum_d, f64x4::splat(hpd[l0]), odd);
+                sum_a = dwt_mac_f64x4(sum_a, f64x4::splat(lpd[l1]), even);
+                sum_d = dwt_mac_f64x4(sum_d, f64x4::splat(hpd[l1]), even);
+                q += 1;
+            }
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    }
+
+    'tail: while i < len_ca {
+        dwt_per_scalar_one(i, inp, lpd, hpd, ca, cd);
+        i += 1;
+    }
+}
+
+/// Optimized 4-output-wide `f64x4` symmetric-extension 1D DWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_dwt_sym_kernel(inp: &[f64], lpd: &[f64], hpd: &[f64], ca: &mut [f64], cd: &mut [f64])
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + length lpd.now - 1)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let len_ca = ca.len();
+    let n = inp.len();
+    let l2 = len_avg / 2;
+    let i_start = l2 - 1;
+    let pre_end = if i_start < len_ca { i_start } else { len_ca };
+
+    let mut i: usize = 0;
+    'pre: while i < pre_end {
+        dwt_sym_scalar_one(i, inp, lpd, hpd, ca, cd);
+        i += 1;
+    }
+
+    if i == i_start && len_avg == 8 {
+        let lp0 = f64x4::splat(lpd[0]);
+        let lp1 = f64x4::splat(lpd[1]);
+        let lp2 = f64x4::splat(lpd[2]);
+        let lp3 = f64x4::splat(lpd[3]);
+        let lp4 = f64x4::splat(lpd[4]);
+        let lp5 = f64x4::splat(lpd[5]);
+        let lp6 = f64x4::splat(lpd[6]);
+        let lp7 = f64x4::splat(lpd[7]);
+        let hp0 = f64x4::splat(hpd[0]);
+        let hp1 = f64x4::splat(hpd[1]);
+        let hp2 = f64x4::splat(hpd[2]);
+        let hp3 = f64x4::splat(hpd[3]);
+        let hp4 = f64x4::splat(hpd[4]);
+        let hp5 = f64x4::splat(hpd[5]);
+        let hp6 = f64x4::splat(hpd[6]);
+        let hp7 = f64x4::splat(hpd[7]);
+
+        'vec8: while i + 4 <= len_ca && 2 * i + 8 <= n {
+            let base = 2 * i - 6;
+            let w0 = load_f64x4(inp, base);
+            let w2 = load_f64x4(inp, base + 2);
+            let w4 = load_f64x4(inp, base + 4);
+            let w6 = load_f64x4(inp, base + 6);
+            let w8 = load_f64x4(inp, base + 8);
+            let w10 = load_f64x4(inp, base + 10);
+
+            let (e0, o0) = w6.deinterleave(w10);
+            let mut sum_a = dwt_mac_f64x4(f64x4::splat(0.0), lp0, o0);
+            let mut sum_d = dwt_mac_f64x4(f64x4::splat(0.0), hp0, o0);
+            sum_a = dwt_mac_f64x4(sum_a, lp1, e0);
+            sum_d = dwt_mac_f64x4(sum_d, hp1, e0);
+
+            let (e1, o1) = w4.deinterleave(w8);
+            sum_a = dwt_mac_f64x4(sum_a, lp2, o1);
+            sum_d = dwt_mac_f64x4(sum_d, hp2, o1);
+            sum_a = dwt_mac_f64x4(sum_a, lp3, e1);
+            sum_d = dwt_mac_f64x4(sum_d, hp3, e1);
+
+            let (e2, o2) = w2.deinterleave(w6);
+            sum_a = dwt_mac_f64x4(sum_a, lp4, o2);
+            sum_d = dwt_mac_f64x4(sum_d, hp4, o2);
+            sum_a = dwt_mac_f64x4(sum_a, lp5, e2);
+            sum_d = dwt_mac_f64x4(sum_d, hp5, e2);
+
+            let (e3, o3) = w0.deinterleave(w4);
+            sum_a = dwt_mac_f64x4(sum_a, lp6, o3);
+            sum_d = dwt_mac_f64x4(sum_d, hp6, o3);
+            sum_a = dwt_mac_f64x4(sum_a, lp7, e3);
+            sum_d = dwt_mac_f64x4(sum_d, hp7, e3);
+
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    } else if i == i_start {
+        'vecg: while i + 4 <= len_ca && 2 * i + 8 <= n {
+            let mut sum_a = f64x4::splat(0.0);
+            let mut sum_d = f64x4::splat(0.0);
+            let mut q: usize = 0;
+            while q < l2 {
+                let p = 2 * i - 2 * q;
+                let v0 = load_f64x4(inp, p);
+                let v1 = load_f64x4(inp, p + 4);
+                let (even, odd) = v0.deinterleave(v1);
+                let l0 = 2 * q;
+                let l1 = l0 + 1;
+                sum_a = dwt_mac_f64x4(sum_a, f64x4::splat(lpd[l0]), odd);
+                sum_d = dwt_mac_f64x4(sum_d, f64x4::splat(hpd[l0]), odd);
+                sum_a = dwt_mac_f64x4(sum_a, f64x4::splat(lpd[l1]), even);
+                sum_d = dwt_mac_f64x4(sum_d, f64x4::splat(hpd[l1]), even);
+                q += 1;
+            }
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    }
+
+    'tail: while i < len_ca {
+        dwt_sym_scalar_one(i, inp, lpd, hpd, ca, cd);
+        i += 1;
+    }
+}
+
+/// Optimized 4-pair-wide (`8 f64` outputs/iter) `f64x4` periodic 1D IDWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_idwt_per_kernel(ca: &[f64], cd: &[f64], lpr: &[f64], hpr: &[f64], x_lp: &mut [f64])
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length lpr.now / 2 ≤ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * (length ca.now + length lpr.now / 2 - 1) ≤ length x_lp.old)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let len_ca = ca.len();
+    let l2 = len_avg / 2;
+    let iters = len_ca + l2 - 1;
+    let i_start = l2 - 1;
+    let pre_end = if i_start < len_ca { i_start } else { len_ca };
+
+    let mut i: usize = 0;
+    'pre: while i < pre_end {
+        idwt_per_scalar_one(i, ca, cd, lpr, hpr, x_lp);
+        i += 1;
+    }
+
+    if len_avg == 8 {
+        let lp0 = f64x4::splat(lpr[0]);
+        let lp1 = f64x4::splat(lpr[1]);
+        let lp2 = f64x4::splat(lpr[2]);
+        let lp3 = f64x4::splat(lpr[3]);
+        let lp4 = f64x4::splat(lpr[4]);
+        let lp5 = f64x4::splat(lpr[5]);
+        let lp6 = f64x4::splat(lpr[6]);
+        let lp7 = f64x4::splat(lpr[7]);
+        let hp0 = f64x4::splat(hpr[0]);
+        let hp1 = f64x4::splat(hpr[1]);
+        let hp2 = f64x4::splat(hpr[2]);
+        let hp3 = f64x4::splat(hpr[3]);
+        let hp4 = f64x4::splat(hpr[4]);
+        let hp5 = f64x4::splat(hpr[5]);
+        let hp6 = f64x4::splat(hpr[6]);
+        let hp7 = f64x4::splat(hpr[7]);
+
+        'vec4: while i + 4 <= len_ca {
+            let a0 = load_f64x4(ca, i);
+            let d0 = load_f64x4(cd, i);
+            let mut sum_m = idwt_mac_f64x4(f64x4::splat(0.0), lp0, a0, hp0, d0);
+            let mut sum_n = idwt_mac_f64x4(f64x4::splat(0.0), lp1, a0, hp1, d0);
+
+            let a1 = load_f64x4(ca, i - 1);
+            let d1 = load_f64x4(cd, i - 1);
+            sum_m = idwt_mac_f64x4(sum_m, lp2, a1, hp2, d1);
+            sum_n = idwt_mac_f64x4(sum_n, lp3, a1, hp3, d1);
+
+            let a2 = load_f64x4(ca, i - 2);
+            let d2 = load_f64x4(cd, i - 2);
+            sum_m = idwt_mac_f64x4(sum_m, lp4, a2, hp4, d2);
+            sum_n = idwt_mac_f64x4(sum_n, lp5, a2, hp5, d2);
+
+            let a3 = load_f64x4(ca, i - 3);
+            let d3 = load_f64x4(cd, i - 3);
+            sum_m = idwt_mac_f64x4(sum_m, lp6, a3, hp6, d3);
+            sum_n = idwt_mac_f64x4(sum_n, lp7, a3, hp7, d3);
+
+            let (lo, hi) = sum_m.interleave(sum_n);
+            store_f64x4(x_lp, 2 * i, lo);
+            store_f64x4(x_lp, 2 * i + 4, hi);
+            i += 4;
+        }
+    } else {
+        'vecg: while i + 4 <= len_ca {
+            let mut sum_m = f64x4::splat(0.0);
+            let mut sum_n = f64x4::splat(0.0);
+            let mut l: usize = 0;
+            while l < l2 {
+                let t = 2 * l;
+                let a = load_f64x4(ca, i - l);
+                let d = load_f64x4(cd, i - l);
+                sum_m = idwt_mac_f64x4(sum_m, f64x4::splat(lpr[t]), a, f64x4::splat(hpr[t]), d);
+                sum_n = idwt_mac_f64x4(
+                    sum_n,
+                    f64x4::splat(lpr[t + 1]),
+                    a,
+                    f64x4::splat(hpr[t + 1]),
+                    d,
+                );
+                l += 1;
+            }
+            let (lo, hi) = sum_m.interleave(sum_n);
+            store_f64x4(x_lp, 2 * i, lo);
+            store_f64x4(x_lp, 2 * i + 4, hi);
+            i += 4;
+        }
+    }
+
+    'tail: while i < iters {
+        idwt_per_scalar_one(i, ca, cd, lpr, hpr, x_lp);
+        i += 1;
+    }
+}
+
+/// Optimized 4-pair-wide (`8 f64` outputs/iter) `f64x4` symmetric 1D IDWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_idwt_sym_kernel(ca: &[f64], cd: &[f64], lpr: &[f64], hpr: &[f64], x_lp: &mut [f64])
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * length ca.now ≤ length x_lp.old)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let len_ca = ca.len();
+    let l2 = len_avg / 2;
+    let i_start = l2 - 1;
+    let pre_end = if i_start < len_ca { i_start } else { len_ca };
+
+    let mut i: usize = 0;
+    'pre: while i < pre_end {
+        idwt_sym_scalar_one(i, ca, cd, lpr, hpr, x_lp);
+        i += 1;
+    }
+
+    if i == i_start && len_avg == 8 {
+        let lp0 = f64x4::splat(lpr[0]);
+        let lp1 = f64x4::splat(lpr[1]);
+        let lp2 = f64x4::splat(lpr[2]);
+        let lp3 = f64x4::splat(lpr[3]);
+        let lp4 = f64x4::splat(lpr[4]);
+        let lp5 = f64x4::splat(lpr[5]);
+        let lp6 = f64x4::splat(lpr[6]);
+        let lp7 = f64x4::splat(lpr[7]);
+        let hp0 = f64x4::splat(hpr[0]);
+        let hp1 = f64x4::splat(hpr[1]);
+        let hp2 = f64x4::splat(hpr[2]);
+        let hp3 = f64x4::splat(hpr[3]);
+        let hp4 = f64x4::splat(hpr[4]);
+        let hp5 = f64x4::splat(hpr[5]);
+        let hp6 = f64x4::splat(hpr[6]);
+        let hp7 = f64x4::splat(hpr[7]);
+
+        'vec4: while i + 4 <= len_ca {
+            let a0 = load_f64x4(ca, i);
+            let d0 = load_f64x4(cd, i);
+            let mut sum_m = idwt_mac_f64x4(f64x4::splat(0.0), lp0, a0, hp0, d0);
+            let mut sum_n = idwt_mac_f64x4(f64x4::splat(0.0), lp1, a0, hp1, d0);
+
+            let a1 = load_f64x4(ca, i - 1);
+            let d1 = load_f64x4(cd, i - 1);
+            sum_m = idwt_mac_f64x4(sum_m, lp2, a1, hp2, d1);
+            sum_n = idwt_mac_f64x4(sum_n, lp3, a1, hp3, d1);
+
+            let a2 = load_f64x4(ca, i - 2);
+            let d2 = load_f64x4(cd, i - 2);
+            sum_m = idwt_mac_f64x4(sum_m, lp4, a2, hp4, d2);
+            sum_n = idwt_mac_f64x4(sum_n, lp5, a2, hp5, d2);
+
+            let a3 = load_f64x4(ca, i - 3);
+            let d3 = load_f64x4(cd, i - 3);
+            sum_m = idwt_mac_f64x4(sum_m, lp6, a3, hp6, d3);
+            sum_n = idwt_mac_f64x4(sum_n, lp7, a3, hp7, d3);
+
+            let (lo, hi) = sum_m.interleave(sum_n);
+            store_f64x4(x_lp, 2 * i, lo);
+            store_f64x4(x_lp, 2 * i + 4, hi);
+            i += 4;
+        }
+    } else if i == i_start {
+        'vecg: while i + 4 <= len_ca {
+            let mut sum_m = f64x4::splat(0.0);
+            let mut sum_n = f64x4::splat(0.0);
+            let mut l: usize = 0;
+            while l < l2 {
+                let t = 2 * l;
+                let a = load_f64x4(ca, i - l);
+                let d = load_f64x4(cd, i - l);
+                sum_m = idwt_mac_f64x4(sum_m, f64x4::splat(lpr[t]), a, f64x4::splat(hpr[t]), d);
+                sum_n = idwt_mac_f64x4(
+                    sum_n,
+                    f64x4::splat(lpr[t + 1]),
+                    a,
+                    f64x4::splat(hpr[t + 1]),
+                    d,
+                );
+                l += 1;
+            }
+            let (lo, hi) = sum_m.interleave(sum_n);
+            store_f64x4(x_lp, 2 * i, lo);
+            store_f64x4(x_lp, 2 * i + 4, hi);
+            i += 4;
+        }
+    }
+
+    'tail: while i < len_ca {
+        idwt_sym_scalar_one(i, ca, cd, lpr, hpr, x_lp);
+        i += 1;
+    }
+}
+
+/// Optimized 4-output-wide `f64x4` periodic 1D MODWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_modwt_per_kernel(
+    m: usize,
+    inp: &[f64],
+    filt_l: &[f64],
+    filt_h: &[f64],
+    ca: &mut [f64],
+    cd: &mut [f64],
+)
+    requires {
+        (1 ≤ length filt_l.now)
+        × (length filt_h.now ≡ length filt_l.now)
+        × (1 ≤ length inp.now)
+        × (length ca.old ≡ length inp.now)
+        × (length cd.old ≡ length inp.now)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = filt_l.len();
+    let n = inp.len();
+    let step = m % n;
+    let rem = n - step;
+
+    let span = if len_avg <= 1 || m == 0 {
+        0
+    } else if m <= n / (len_avg - 1) {
+        (len_avg - 1) * m
+    } else {
+        n
+    };
+    let pre_end = if span < n { span } else { n };
+
+    let mut i: usize = 0;
+    'pre: while i < pre_end {
+        modwt_per_scalar_one(i, step, rem, inp, filt_l, filt_h, ca, cd);
+        i += 1;
+    }
+
+    if len_avg == 8 && span < n {
+        let fl0 = f64x4::splat(filt_l[0]);
+        let fl1 = f64x4::splat(filt_l[1]);
+        let fl2 = f64x4::splat(filt_l[2]);
+        let fl3 = f64x4::splat(filt_l[3]);
+        let fl4 = f64x4::splat(filt_l[4]);
+        let fl5 = f64x4::splat(filt_l[5]);
+        let fl6 = f64x4::splat(filt_l[6]);
+        let fl7 = f64x4::splat(filt_l[7]);
+        let fh0 = f64x4::splat(filt_h[0]);
+        let fh1 = f64x4::splat(filt_h[1]);
+        let fh2 = f64x4::splat(filt_h[2]);
+        let fh3 = f64x4::splat(filt_h[3]);
+        let fh4 = f64x4::splat(filt_h[4]);
+        let fh5 = f64x4::splat(filt_h[5]);
+        let fh6 = f64x4::splat(filt_h[6]);
+        let fh7 = f64x4::splat(filt_h[7]);
+
+        'vec8: while i + 4 <= n {
+            let x0 = load_f64x4(inp, i);
+            let mut sum_a = fl0 * x0;
+            let mut sum_d = fh0 * x0;
+
+            let x1 = load_f64x4(inp, i - m);
+            sum_a = dwt_mac_f64x4(sum_a, fl1, x1);
+            sum_d = dwt_mac_f64x4(sum_d, fh1, x1);
+
+            let x2 = load_f64x4(inp, i - 2 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl2, x2);
+            sum_d = dwt_mac_f64x4(sum_d, fh2, x2);
+
+            let x3 = load_f64x4(inp, i - 3 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl3, x3);
+            sum_d = dwt_mac_f64x4(sum_d, fh3, x3);
+
+            let x4 = load_f64x4(inp, i - 4 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl4, x4);
+            sum_d = dwt_mac_f64x4(sum_d, fh4, x4);
+
+            let x5 = load_f64x4(inp, i - 5 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl5, x5);
+            sum_d = dwt_mac_f64x4(sum_d, fh5, x5);
+
+            let x6 = load_f64x4(inp, i - 6 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl6, x6);
+            sum_d = dwt_mac_f64x4(sum_d, fh6, x6);
+
+            let x7 = load_f64x4(inp, i - 7 * m);
+            sum_a = dwt_mac_f64x4(sum_a, fl7, x7);
+            sum_d = dwt_mac_f64x4(sum_d, fh7, x7);
+
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    } else if span < n {
+        'vecg: while i + 4 <= n {
+            let x0 = load_f64x4(inp, i);
+            let mut sum_a = f64x4::splat(filt_l[0]) * x0;
+            let mut sum_d = f64x4::splat(filt_h[0]) * x0;
+            let mut l: usize = 1;
+            let mut off: usize = 0;
+            while l < len_avg {
+                off += m;
+                let xv = load_f64x4(inp, i - off);
+                sum_a = dwt_mac_f64x4(sum_a, f64x4::splat(filt_l[l]), xv);
+                sum_d = dwt_mac_f64x4(sum_d, f64x4::splat(filt_h[l]), xv);
+                l += 1;
+            }
+            store_f64x4(ca, i, sum_a);
+            store_f64x4(cd, i, sum_d);
+            i += 4;
+        }
+    }
+
+    'tail: while i < n {
+        modwt_per_scalar_one(i, step, rem, inp, filt_l, filt_h, ca, cd);
+        i += 1;
+    }
+}
+
+/// Optimized 4-output-wide `f64x4` periodic 1D IMODWT kernel (exact `0 ULP`).
+#[inline(never)]
+pub fn opt_imodwt_per_kernel(
+    m: usize,
+    ca: &[f64],
+    cd: &[f64],
+    filt_l: &[f64],
+    filt_h: &[f64],
+    out: &mut [f64],
+)
+    requires {
+        (1 ≤ length filt_l.now)
+        × (length filt_h.now ≡ length filt_l.now)
+        × (1 ≤ length ca.now)
+        × (length cd.now ≡ length ca.now)
+        × (length out.old ≡ length ca.now)
+    }
+    ensures { length out.new ≡ length out.old }
+{
+    let len_avg = filt_l.len();
+    let n = ca.len();
+    let step = m % n;
+    let rem = n - step;
+
+    let span = if len_avg <= 1 || m == 0 {
+        0
+    } else if m <= n / (len_avg - 1) {
+        (len_avg - 1) * m
+    } else {
+        n
+    };
+    let vec_end = if span < n { n - span } else { 0 };
+
+    let mut i: usize = 0;
+    if len_avg == 8 && span < n {
+        let fl0 = f64x4::splat(filt_l[0]);
+        let fl1 = f64x4::splat(filt_l[1]);
+        let fl2 = f64x4::splat(filt_l[2]);
+        let fl3 = f64x4::splat(filt_l[3]);
+        let fl4 = f64x4::splat(filt_l[4]);
+        let fl5 = f64x4::splat(filt_l[5]);
+        let fl6 = f64x4::splat(filt_l[6]);
+        let fl7 = f64x4::splat(filt_l[7]);
+        let fh0 = f64x4::splat(filt_h[0]);
+        let fh1 = f64x4::splat(filt_h[1]);
+        let fh2 = f64x4::splat(filt_h[2]);
+        let fh3 = f64x4::splat(filt_h[3]);
+        let fh4 = f64x4::splat(filt_h[4]);
+        let fh5 = f64x4::splat(filt_h[5]);
+        let fh6 = f64x4::splat(filt_h[6]);
+        let fh7 = f64x4::splat(filt_h[7]);
+
+        'vec8: while i + 4 <= vec_end {
+            let a0 = load_f64x4(ca, i);
+            let d0 = load_f64x4(cd, i);
+            let mut sum = (fl0 * a0) + (fh0 * d0);
+
+            let a1 = load_f64x4(ca, i + m);
+            let d1 = load_f64x4(cd, i + m);
+            sum = idwt_mac_f64x4(sum, fl1, a1, fh1, d1);
+
+            let a2 = load_f64x4(ca, i + 2 * m);
+            let d2 = load_f64x4(cd, i + 2 * m);
+            sum = idwt_mac_f64x4(sum, fl2, a2, fh2, d2);
+
+            let a3 = load_f64x4(ca, i + 3 * m);
+            let d3 = load_f64x4(cd, i + 3 * m);
+            sum = idwt_mac_f64x4(sum, fl3, a3, fh3, d3);
+
+            let a4 = load_f64x4(ca, i + 4 * m);
+            let d4 = load_f64x4(cd, i + 4 * m);
+            sum = idwt_mac_f64x4(sum, fl4, a4, fh4, d4);
+
+            let a5 = load_f64x4(ca, i + 5 * m);
+            let d5 = load_f64x4(cd, i + 5 * m);
+            sum = idwt_mac_f64x4(sum, fl5, a5, fh5, d5);
+
+            let a6 = load_f64x4(ca, i + 6 * m);
+            let d6 = load_f64x4(cd, i + 6 * m);
+            sum = idwt_mac_f64x4(sum, fl6, a6, fh6, d6);
+
+            let a7 = load_f64x4(ca, i + 7 * m);
+            let d7 = load_f64x4(cd, i + 7 * m);
+            sum = idwt_mac_f64x4(sum, fl7, a7, fh7, d7);
+
+            store_f64x4(out, i, sum);
+            i += 4;
+        }
+    } else if span < n {
+        'vecg: while i + 4 <= vec_end {
+            let a0 = load_f64x4(ca, i);
+            let d0 = load_f64x4(cd, i);
+            let mut sum = (f64x4::splat(filt_l[0]) * a0) + (f64x4::splat(filt_h[0]) * d0);
+            let mut l: usize = 1;
+            let mut off: usize = 0;
+            while l < len_avg {
+                off += m;
+                let av = load_f64x4(ca, i + off);
+                let dv = load_f64x4(cd, i + off);
+                sum = idwt_mac_f64x4(sum, f64x4::splat(filt_l[l]), av, f64x4::splat(filt_h[l]), dv);
+                l += 1;
+            }
+            store_f64x4(out, i, sum);
+            i += 4;
+        }
+    }
+
+    'tail: while i < n {
+        imodwt_per_scalar_one(i, step, rem, ca, cd, filt_l, filt_h, out);
+        i += 1;
+    }
+}
+
+#[test]
+fn test_wavelib_opt()
+    panics_only_if { ⊤ }
+{
+    let s = f64::from_bits(0x3fe6_a09e_667f_3bcd);
+    let lpd2: [f64; 2] = [s, s];
+    let hpd2: [f64; 2] = [-s, s];
+    let lpr2: [f64; 2] = [s, s];
+    let hpr2: [f64; 2] = [s, -s];
+    let inp: [f64; 16] = [
+        1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0,
+    ];
+    let mut ca: [f64; 8] = [0.0; 8];
+    let mut cd: [f64; 8] = [0.0; 8];
+    let mut x_lp: [f64; 16] = [0.0; 16];
+    opt_dwt_per_kernel(&inp, &lpd2, &hpd2, &mut ca, &mut cd);
+    opt_idwt_per_kernel(&ca, &cd, &lpr2, &hpr2, &mut x_lp);
+    assert!(x_lp[0] > 0.99 && x_lp[0] < 1.01);
+    assert!(x_lp[15] > 15.99 && x_lp[15] < 16.01);
+
+    let fl: [f64; 2] = [0.5, 0.5];
+    let fh: [f64; 2] = [-0.5, 0.5];
+    let mut mca: [f64; 16] = [0.0; 16];
+    let mut mcd: [f64; 16] = [0.0; 16];
+    let mut mout: [f64; 16] = [0.0; 16];
+    opt_modwt_per_kernel(1, &inp, &fl, &fh, &mut mca, &mut mcd);
+    opt_imodwt_per_kernel(1, &mca, &mcd, &fl, &fh, &mut mout);
+    assert_eq!(mout[0], 1.0);
+    assert_eq!(mout[15], 16.0);
+}

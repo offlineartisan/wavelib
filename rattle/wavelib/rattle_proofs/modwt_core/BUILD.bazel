@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "wavelib_modwt_core",
+    deps = ["@rattle//library/std"],
+    visibility = ["//wavelib:__subpackages__"],
+)
+
+rattle_test(
+    name = "wavelib_modwt_core_test",
+    size = "small",
+    crate = ":wavelib_modwt_core",
+)

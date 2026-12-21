@@ -1,0 +1,240 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Proved `#![total]` 0-axiom baseline 1D DWT/IDWT direct-convolution kernels
+//! matching `rafat/wavelib` (`per` and `sym` boundary extensions, exact `0 ULP`).
+
+use core::ops::{Add, Mul};
+
+#[inline(always)]
+fn add64(a: f64, b: f64) -> f64 {
+    a.add(b)
+}
+
+#[inline(always)]
+fn mul64(a: f64, b: f64) -> f64 {
+    a.mul(b)
+}
+
+/// Single-level periodic direct-convolution DWT kernel (`dwt_per_stride`, stride 1).
+pub fn dwt_per_kernel(inp: &[f64], lpd: &[f64], hpd: &[f64], ca: &mut [f64], cd: &mut [f64])
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + 1)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let len_ca = ca.len();
+    let n = inp.len();
+    let l2 = len_avg / 2;
+    let isodd = n % 2;
+
+    let mut i: usize = 0;
+    while i < len_ca {
+        let t = 2 * i + l2;
+        let mut sum_a: f64 = 0.0;
+        let mut sum_d: f64 = 0.0;
+        let mut l: usize = 0;
+        while l < len_avg {
+            let idx = if t >= l {
+                let d = t - l;
+                if d < n {
+                    d
+                } else {
+                    let over = d - n;
+                    if isodd == 0 {
+                        over
+                    } else if over != 0 {
+                        over - 1
+                    } else {
+                        n - 1
+                    }
+                }
+            } else {
+                let neg = l - t;
+                if isodd == 0 {
+                    n - neg
+                } else if neg != 1 {
+                    n + 1 - neg
+                } else {
+                    n - 1
+                }
+            };
+            let sample = inp[idx];
+            sum_a = add64(sum_a, mul64(lpd[l], sample));
+            sum_d = add64(sum_d, mul64(hpd[l], sample));
+            l += 1;
+        }
+        ca[i] = sum_a;
+        cd[i] = sum_d;
+        i += 1;
+    }
+}
+
+/// Single-level symmetric-extension direct-convolution DWT kernel (`dwt_sym_stride`, stride 1).
+pub fn dwt_sym_kernel(inp: &[f64], lpd: &[f64], hpd: &[f64], ca: &mut [f64], cd: &mut [f64])
+    requires {
+        (2 ≤ length lpd.now)
+        × (length lpd.now % 2 ≡ 0)
+        × (length hpd.now ≡ length lpd.now)
+        × (length lpd.now ≤ length inp.now)
+        × (length inp.now ≤ 1073741824)
+        × (length cd.old ≡ length ca.old)
+        × (2 * length ca.old ≤ length inp.now + length lpd.now - 1)
+    }
+    ensures {
+        (length ca.new ≡ length ca.old)
+        × (length cd.new ≡ length cd.old)
+    }
+{
+    let len_avg = lpd.len();
+    let len_ca = ca.len();
+    let n = inp.len();
+
+    let mut i: usize = 0;
+    while i < len_ca {
+        let t = 2 * i + 1;
+        let mut sum_a: f64 = 0.0;
+        let mut sum_d: f64 = 0.0;
+        let mut l: usize = 0;
+        while l < len_avg {
+            let idx = if t >= l {
+                let d = t - l;
+                if d < n {
+                    d
+                } else {
+                    2 * n - d - 1
+                }
+            } else {
+                (l - t) - 1
+            };
+            let sample = inp[idx];
+            sum_a = add64(sum_a, mul64(lpd[l], sample));
+            sum_d = add64(sum_d, mul64(hpd[l], sample));
+            l += 1;
+        }
+        ca[i] = sum_a;
+        cd[i] = sum_d;
+        i += 1;
+    }
+}
+
+/// Single-level periodic direct-convolution IDWT kernel (`idwt_per_stride`, stride 1).
+pub fn idwt_per_kernel(ca: &[f64], cd: &[f64], lpr: &[f64], hpr: &[f64], x_lp: &mut [f64])
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length lpr.now / 2 ≤ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * (length ca.now + length lpr.now / 2 - 1) ≤ length x_lp.old)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let len_ca = ca.len();
+    let l2 = len_avg / 2;
+    let iters = len_ca + l2 - 1;
+
+    let mut i: usize = 0;
+    while i < iters {
+        let m = 2 * i;
+        let n = m + 1;
+        let mut sum_m: f64 = 0.0;
+        let mut sum_n: f64 = 0.0;
+        let mut l: usize = 0;
+        while l < l2 {
+            let t = 2 * l;
+            let idx = if i >= l {
+                let d = i - l;
+                if d < len_ca {
+                    d
+                } else {
+                    d - len_ca
+                }
+            } else {
+                len_ca - (l - i)
+            };
+            let a = ca[idx];
+            let d = cd[idx];
+            sum_m = add64(sum_m, add64(mul64(lpr[t], a), mul64(hpr[t], d)));
+            sum_n = add64(sum_n, add64(mul64(lpr[t + 1], a), mul64(hpr[t + 1], d)));
+            l += 1;
+        }
+        x_lp[m] = sum_m;
+        x_lp[n] = sum_n;
+        i += 1;
+    }
+}
+
+/// Single-level symmetric-extension direct-convolution IDWT kernel (`idwt_sym_stride`, stride 1).
+pub fn idwt_sym_kernel(ca: &[f64], cd: &[f64], lpr: &[f64], hpr: &[f64], x_lp: &mut [f64])
+    requires {
+        (2 ≤ length lpr.now)
+        × (length lpr.now % 2 ≡ 0)
+        × (length hpr.now ≡ length lpr.now)
+        × (length cd.now ≡ length ca.now)
+        × (length ca.now ≤ 1073741824)
+        × (2 * length ca.now ≤ length x_lp.old)
+    }
+    ensures { length x_lp.new ≡ length x_lp.old }
+{
+    let len_avg = lpr.len();
+    let len_ca = ca.len();
+    let l2 = len_avg / 2;
+
+    let mut i: usize = 0;
+    while i < len_ca {
+        let m = 2 * i;
+        let n = m + 1;
+        let mut sum_m: f64 = 0.0;
+        let mut sum_n: f64 = 0.0;
+        let mut l: usize = 0;
+        while l < l2 {
+            let t = 2 * l;
+            if i >= l {
+                let idx = i - l;
+                let a = ca[idx];
+                let d = cd[idx];
+                sum_m = add64(sum_m, add64(mul64(lpr[t], a), mul64(hpr[t], d)));
+                sum_n = add64(sum_n, add64(mul64(lpr[t + 1], a), mul64(hpr[t + 1], d)));
+            }
+            l += 1;
+        }
+        x_lp[m] = sum_m;
+        x_lp[n] = sum_n;
+        i += 1;
+    }
+}
+
+#[test]
+fn test_wavelib_dwt_core()
+    panics_only_if { ⊤ }
+{
+    let s = f64::from_bits(0x3fe6_a09e_667f_3bcd);
+    let lpd: [f64; 2] = [s, s];
+    let hpd: [f64; 2] = [-s, s];
+    let lpr: [f64; 2] = [s, s];
+    let hpr: [f64; 2] = [s, -s];
+    let inp: [f64; 4] = [1.0, 3.0, 5.0, 7.0];
+    let mut ca: [f64; 2] = [0.0; 2];
+    let mut cd: [f64; 2] = [0.0; 2];
+    dwt_per_kernel(&inp, &lpd, &hpd, &mut ca, &mut cd);
+    let mut x_lp: [f64; 4] = [0.0; 4];
+    idwt_per_kernel(&ca, &cd, &lpr, &hpr, &mut x_lp);
+    assert!(x_lp[0] > 0.99 && x_lp[0] < 1.01);
+    assert!(x_lp[1] > 2.99 && x_lp[1] < 3.01);
+    dwt_sym_kernel(&inp, &lpd, &hpd, &mut ca, &mut cd);
+    idwt_sym_kernel(&ca, &cd, &lpr, &hpr, &mut x_lp);
+    assert!(x_lp[0] > 0.99 && x_lp[0] < 1.01);
+}
