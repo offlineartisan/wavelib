@@ -1,0 +1,1563 @@
+{
+  "demo": "wavelib -> brainflow",
+  "upstream_repo": "https://github.com/brainflow-dev/brainflow",
+  "upstream_sha": "c2f37279248e588b6acfe093e64fbeca1990019e",
+  "wavelib_upstream_sha": "7f61bf592f3c470b2a7d8199431fde821d7253ac",
+  "host": {
+    "kernel": "Linux-7.3.6-11-omarchy-x86_64-with-glibc2.44",
+    "cpu_model": "AMD Ryzen 9 7900X3D 12-Core Processor",
+    "governor": "performance",
+    "compiler": "g++ (GCC) 16.2.1 20260810",
+    "brainflow_cmake_flags": "-O3 -DNDEBUG -std=gnu++11 -fPIC -fvisibility=hidden (Release)"
+  },
+  "protocol": {
+    "rounds": 15,
+    "seed": 20261221,
+    "pin": "taskset -c 3",
+    "interleaved": true,
+    "persistent_isolated_workers": true
+  },
+  "arms": {
+    "stock": {
+      "variant": "stock",
+      "mapped": [
+        "/home/offlineartisan/.t3/worktrees/rattle/rattle-native-3bb53374c6fa6507/dsp_flow/wavelib/downstream/brainflow/work/pkg-stock/brainflow/lib/libDataHandler.so"
+      ],
+      "libDataHandler_sha256": "dfe55e81311e84d17b23ca3285eb2c4d8f340f70cd195fbd38766c6e288397ef",
+      "libBoardController_sha256": "50a1ca94c943649b2f5ae93e9c61528d24fde1f32a6d63fcb9447a120865432d"
+    },
+    "rattle": {
+      "variant": "rattle-opt",
+      "mapped": [
+        "/home/offlineartisan/.t3/worktrees/rattle/rattle-native-3bb53374c6fa6507/dsp_flow/wavelib/downstream/brainflow/work/pkg-rattle/brainflow/lib/libDataHandler.so",
+        "/home/offlineartisan/.t3/worktrees/rattle/rattle-native-3bb53374c6fa6507/dsp_flow/wavelib/downstream/brainflow/work/pkg-rattle/brainflow/lib/libwavelib_rattle.so"
+      ],
+      "libDataHandler_sha256": "c81804318a4ba035937c572e5cb634ed37e77e8b365efc4c0ebbe0e10fbb38f0",
+      "libBoardController_sha256": "50a1ca94c943649b2f5ae93e9c61528d24fde1f32a6d63fcb9447a120865432d"
+    },
+    "backport": {
+      "variant": "rust-backport",
+      "mapped": [
+        "/home/offlineartisan/.t3/worktrees/rattle/rattle-native-3bb53374c6fa6507/dsp_flow/wavelib/downstream/brainflow/work/pkg-backport/brainflow/lib/libDataHandler.so"
+      ],
+      "libDataHandler_sha256": "4b46e3db1fb014ea9c45ae28ba8fa57556efdc3dac60d73d39e5d5bcc34cebec",
+      "libBoardController_sha256": "50a1ca94c943649b2f5ae93e9c61528d24fde1f32a6d63fcb9447a120865432d"
+    }
+  },
+  "parity": {
+    "dwt_db4_sym_4k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "dwt_db4_sym_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "dwt_db4_sym_64k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "dwt_db4_per_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "idwt_db4_sym_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "idwt_db4_per_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "idwt_db4_sym_64k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "denoise_db4_sym_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "denoise_sym4_per_64k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    },
+    "bandpass_16k": {
+      "rattle": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      },
+      "backport": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "max_ulp_diff": 0,
+        "diff_bytes": 0,
+        "non_finite": 0
+      }
+    }
+  },
+  "gate_r": {
+    "dwt_db4_sym_4k": {
+      "workload": {
+        "id": "dwt_db4_sym_4k",
+        "op": "dwt",
+        "wname": "db4",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 4096,
+        "reps": 30
+      },
+      "stock_s": {
+        "median": 0.0005740255666751182,
+        "ci95": [
+          0.0005509427333890926,
+          0.0006223927666724194
+        ],
+        "cpu_median": 0.0005720513666666704
+      },
+      "rattle_s": {
+        "median": 0.0001185087666575176,
+        "ci95": [
+          0.00011688873334302722,
+          0.00012150539999614315
+        ],
+        "cpu_median": 0.00011807436666666504
+      },
+      "backport_s": {
+        "median": 9.562926667664821e-05,
+        "ci95": [
+          9.526026672877682e-05,
+          9.811629994752973e-05
+        ],
+        "cpu_median": 9.524433333333305e-05
+      },
+      "rattle_speedup": {
+        "median": 4.843739268116878,
+        "ci95": [
+          4.597062253375287,
+          5.152171209522149
+        ],
+        "cpu_median": 4.8448395940299624
+      },
+      "backport_speedup": {
+        "median": 6.002613913333396,
+        "ci95": [
+          5.6663999798442735,
+          6.34341864710818
+        ],
+        "cpu_median": 6.0061459474405
+      }
+    },
+    "dwt_db4_sym_16k": {
+      "workload": {
+        "id": "dwt_db4_sym_16k",
+        "op": "dwt",
+        "wname": "db4",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "stock_s": {
+        "median": 0.0021920227500231704,
+        "ci95": [
+          0.0021451406250889704,
+          0.002309749750111223
+        ],
+        "cpu_median": 0.0021849106249999806
+      },
+      "rattle_s": {
+        "median": 0.0004627136249837349,
+        "ci95": [
+          0.00045556512486655265,
+          0.0004746186250486062
+        ],
+        "cpu_median": 0.0004609730000000034
+      },
+      "backport_s": {
+        "median": 0.00036495687481874484,
+        "ci95": [
+          0.00035746025014304905,
+          0.0003713076253006875
+        ],
+        "cpu_median": 0.0003637985000000052
+      },
+      "rattle_speedup": {
+        "median": 4.737320518928361,
+        "ci95": [
+          4.520709390599475,
+          5.0436902388600044
+        ],
+        "cpu_median": 4.739780041347247
+      },
+      "backport_speedup": {
+        "median": 6.006251426587962,
+        "ci95": [
+          5.829707089451603,
+          6.3721035795963035
+        ],
+        "cpu_median": 6.005826370916728
+      }
+    },
+    "dwt_db4_sym_64k": {
+      "workload": {
+        "id": "dwt_db4_sym_64k",
+        "op": "dwt",
+        "wname": "db4",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 3
+      },
+      "stock_s": {
+        "median": 0.00897843766627678,
+        "ci95": [
+          0.008780086999953104,
+          0.010108735333536364
+        ],
+        "cpu_median": 0.008946150333333383
+      },
+      "rattle_s": {
+        "median": 0.0019029009999940172,
+        "ci95": [
+          0.0018553946671697001,
+          0.0019669586666471637
+        ],
+        "cpu_median": 0.0018967196666666575
+      },
+      "backport_s": {
+        "median": 0.0015345799996187754,
+        "ci95": [
+          0.0014937526672535266,
+          0.0015539263343574323
+        ],
+        "cpu_median": 0.0015310986666666748
+      },
+      "rattle_speedup": {
+        "median": 4.718289425621727,
+        "ci95": [
+          4.488687484222037,
+          5.281481975750145
+        ],
+        "cpu_median": 4.716643418927359
+      },
+      "backport_speedup": {
+        "median": 5.85074591647697,
+        "ci95": [
+          5.664995523396618,
+          6.540453388622276
+        ],
+        "cpu_median": 5.842961350629267
+      }
+    },
+    "dwt_db4_per_16k": {
+      "workload": {
+        "id": "dwt_db4_per_16k",
+        "op": "dwt",
+        "wname": "db4",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "stock_s": {
+        "median": 0.002085218999582139,
+        "ci95": [
+          0.00202698037492155,
+          0.0022219591246539494
+        ],
+        "cpu_median": 0.0020794418750000043
+      },
+      "rattle_s": {
+        "median": 0.0004404091250762576,
+        "ci95": [
+          0.00042761875010910444,
+          0.0004571306249090412
+        ],
+        "cpu_median": 0.00043922937499999565
+      },
+      "backport_s": {
+        "median": 0.00035152024975104723,
+        "ci95": [
+          0.0003435552498558536,
+          0.0003592598750401521
+        ],
+        "cpu_median": 0.00035047337500000025
+      },
+      "rattle_speedup": {
+        "median": 4.734731595811235,
+        "ci95": [
+          4.475718955777927,
+          5.0784749659576
+        ],
+        "cpu_median": 4.734296004223363
+      },
+      "backport_speedup": {
+        "median": 5.932002497890029,
+        "ci95": [
+          5.733146242283659,
+          6.388391209549571
+        ],
+        "cpu_median": 5.9332377958810785
+      }
+    },
+    "idwt_db4_sym_16k": {
+      "workload": {
+        "id": "idwt_db4_sym_16k",
+        "op": "idwt",
+        "wname": "db4",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "stock_s": {
+        "median": 0.0014780404999328312,
+        "ci95": [
+          0.001450782749998325,
+          0.001645364624891954
+        ],
+        "cpu_median": 0.0014731018749999936
+      },
+      "rattle_s": {
+        "median": 0.00036404012507773587,
+        "ci95": [
+          0.00035487287505020504,
+          0.00037705087515860214
+        ],
+        "cpu_median": 0.00036264137500000015
+      },
+      "backport_s": {
+        "median": 0.00038412425010392326,
+        "ci95": [
+          0.00037849350019314443,
+          0.0003912714996658906
+        ],
+        "cpu_median": 0.0003827122500000002
+      },
+      "rattle_speedup": {
+        "median": 4.060103263664178,
+        "ci95": [
+          3.8685697901443117,
+          4.554546850203467
+        ],
+        "cpu_median": 4.06214507376604
+      },
+      "backport_speedup": {
+        "median": 3.8478187709652625,
+        "ci95": [
+          3.759975493782782,
+          4.270198280190842
+        ],
+        "cpu_median": 3.849110852866593
+      }
+    },
+    "idwt_db4_per_16k": {
+      "workload": {
+        "id": "idwt_db4_per_16k",
+        "op": "idwt",
+        "wname": "db4",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "stock_s": {
+        "median": 0.0015685936250520172,
+        "ci95": [
+          0.0015432596246682806,
+          0.0017851293750936748
+        ],
+        "cpu_median": 0.0015637327500000187
+      },
+      "rattle_s": {
+        "median": 0.000343006749972119,
+        "ci95": [
+          0.00034069850016749115,
+          0.00036028549993716297
+        ],
+        "cpu_median": 0.000341692125000001
+      },
+      "backport_s": {
+        "median": 0.00039696087515039835,
+        "ci95": [
+          0.0003938488748644886,
+          0.0004009347499049909
+        ],
+        "cpu_median": 0.0003956167499999941
+      },
+      "rattle_speedup": {
+        "median": 4.573069262279879,
+        "ci95": [
+          4.439433181065487,
+          5.200092067987255
+        ],
+        "cpu_median": 4.5764377800630145
+      },
+      "backport_speedup": {
+        "median": 3.951506869430689,
+        "ci95": [
+          3.8569423553031514,
+          4.488222904099666
+        ],
+        "cpu_median": 3.9526454580096573
+      }
+    },
+    "idwt_db4_sym_64k": {
+      "workload": {
+        "id": "idwt_db4_sym_64k",
+        "op": "idwt",
+        "wname": "db4",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 3
+      },
+      "stock_s": {
+        "median": 0.006359496666846098,
+        "ci95": [
+          0.006267086000055618,
+          0.006731795332598267
+        ],
+        "cpu_median": 0.006336281666666703
+      },
+      "rattle_s": {
+        "median": 0.0015455073335033376,
+        "ci95": [
+          0.0015333476670396824,
+          0.001618174000517077
+        ],
+        "cpu_median": 0.0015409866666666698
+      },
+      "backport_s": {
+        "median": 0.001675482000185487,
+        "ci95": [
+          0.001622695999685675,
+          0.001719021000705349
+        ],
+        "cpu_median": 0.0016699090000000065
+      },
+      "rattle_speedup": {
+        "median": 4.114827881424844,
+        "ci95": [
+          3.9670991275982006,
+          4.372294389076484
+        ],
+        "cpu_median": 4.111834192811547
+      },
+      "backport_speedup": {
+        "median": 3.795622194772644,
+        "ci95": [
+          3.670445346163022,
+          4.075049291277472
+        ],
+        "cpu_median": 3.79438739875447
+      }
+    },
+    "dwt_sym4_per_64k": {
+      "workload": {
+        "id": "dwt_sym4_per_64k",
+        "op": "dwt",
+        "wname": "sym4",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 3
+      },
+      "stock_s": {
+        "median": 0.00844355599959575,
+        "ci95": [
+          0.008159353333515659,
+          0.008899903000080181
+        ],
+        "cpu_median": 0.008413350999999958
+      },
+      "rattle_s": {
+        "median": 0.0017906296670844313,
+        "ci95": [
+          0.0017544509998212259,
+          0.0018572080007288605
+        ],
+        "cpu_median": 0.001783039999999995
+      },
+      "backport_s": {
+        "median": 0.0014556543331612677,
+        "ci95": [
+          0.0013913563343521673,
+          0.0015129826667058903
+        ],
+        "cpu_median": 0.0014511189999999823
+      },
+      "rattle_speedup": {
+        "median": 4.715411653680382,
+        "ci95": [
+          4.529187222394002,
+          4.984365080741791
+        ],
+        "cpu_median": 4.718543050071777
+      },
+      "backport_speedup": {
+        "median": 5.800522697760769,
+        "ci95": [
+          5.55990098049478,
+          6.163554408263759
+        ],
+        "cpu_median": 5.797836703950579
+      }
+    },
+    "idwt_sym4_per_64k": {
+      "workload": {
+        "id": "idwt_sym4_per_64k",
+        "op": "idwt",
+        "wname": "sym4",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 3
+      },
+      "stock_s": {
+        "median": 0.006346134666576593,
+        "ci95": [
+          0.006206935666947781,
+          0.006492216999807472
+        ],
+        "cpu_median": 0.006327716000000076
+      },
+      "rattle_s": {
+        "median": 0.0015208809988204546,
+        "ci95": [
+          0.0014818440007123475,
+          0.0015647636670716263
+        ],
+        "cpu_median": 0.0015165513333333565
+      },
+      "backport_s": {
+        "median": 0.001698141666565789,
+        "ci95": [
+          0.0016660979999869596,
+          0.0018177703338248345
+        ],
+        "cpu_median": 0.0016914726666666935
+      },
+      "rattle_speedup": {
+        "median": 4.172670098119739,
+        "ci95": [
+          3.983665902631271,
+          4.365407451326476
+        ],
+        "cpu_median": 4.172437728231628
+      },
+      "backport_speedup": {
+        "median": 3.7371055616405684,
+        "ci95": [
+          3.5065374602688837,
+          3.866692915927493
+        ],
+        "cpu_median": 3.7409507848978794
+      }
+    }
+  },
+  "gate_p": {
+    "dwt_db4_sym_4k": {
+      "total_ns": 4148554,
+      "dwt_kernel_ns": 2827032,
+      "idwt_kernel_ns": 0,
+      "kernel_ns": 2827032,
+      "f_dwt": 0.6814499702788007,
+      "f_idwt": 0.0,
+      "kernel_share_f": 0.6814499702788007,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.8448395940299624,
+      "gate_r_s_backport": 6.0061459474405,
+      "amdahl_pred_rattle": 2.1776774187105943,
+      "amdahl_pred_backport": 2.3147676291613686
+    },
+    "dwt_db4_sym_16k": {
+      "total_ns": 13213541,
+      "dwt_kernel_ns": 10585799,
+      "idwt_kernel_ns": 0,
+      "kernel_ns": 10585799,
+      "f_dwt": 0.801132641129278,
+      "f_idwt": 0.0,
+      "kernel_share_f": 0.801132641129278,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.739780041347247,
+      "gate_r_s_backport": 6.005826370916728,
+      "amdahl_pred_rattle": 2.718199913525367,
+      "amdahl_pred_backport": 3.0096918099614465
+    },
+    "dwt_db4_sym_64k": {
+      "total_ns": 52522442,
+      "dwt_kernel_ns": 43838978,
+      "idwt_kernel_ns": 0,
+      "kernel_ns": 43838978,
+      "f_dwt": 0.8346713581977014,
+      "f_idwt": 0.0,
+      "kernel_share_f": 0.8346713581977014,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.716643418927359,
+      "gate_r_s_backport": 5.842961350629267,
+      "amdahl_pred_rattle": 2.9214853206417732,
+      "amdahl_pred_backport": 3.244863401031734
+    },
+    "dwt_db4_per_16k": {
+      "total_ns": 12939228,
+      "dwt_kernel_ns": 10220539,
+      "idwt_kernel_ns": 0,
+      "kernel_ns": 10220539,
+      "f_dwt": 0.789887851114456,
+      "f_idwt": 0.0,
+      "kernel_share_f": 0.789887851114456,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.734296004223363,
+      "gate_r_s_backport": 5.9332377958810785,
+      "amdahl_pred_rattle": 2.652829993361992,
+      "amdahl_pred_backport": 2.9134009760389747
+    },
+    "idwt_db4_sym_16k": {
+      "total_ns": 10336927,
+      "dwt_kernel_ns": 0,
+      "idwt_kernel_ns": 7161087,
+      "kernel_ns": 7161087,
+      "f_dwt": 0.0,
+      "f_idwt": 0.6927674926987488,
+      "kernel_share_f": 0.6927674926987488,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.06214507376604,
+      "gate_r_s_backport": 3.849110852866593,
+      "amdahl_pred_rattle": 2.093036345492671,
+      "amdahl_pred_backport": 2.052487516304582
+    },
+    "idwt_db4_per_16k": {
+      "total_ns": 10874022,
+      "dwt_kernel_ns": 0,
+      "idwt_kernel_ns": 7782947,
+      "kernel_ns": 7782947,
+      "f_dwt": 0.0,
+      "f_idwt": 0.7157376543839988,
+      "kernel_share_f": 0.7157376543839988,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.5764377800630145,
+      "gate_r_s_backport": 3.9526454580096573,
+      "amdahl_pred_rattle": 2.2693305795439156,
+      "amdahl_pred_backport": 2.1489641434134747
+    },
+    "idwt_db4_sym_64k": {
+      "total_ns": 38598470,
+      "dwt_kernel_ns": 0,
+      "idwt_kernel_ns": 29142591,
+      "kernel_ns": 29142591,
+      "f_dwt": 0.0,
+      "f_idwt": 0.7550193310771126,
+      "kernel_share_f": 0.7550193310771126,
+      "kernel_calls": 80,
+      "gate_r_s_rattle": 4.111834192811547,
+      "gate_r_s_backport": 3.79438739875447,
+      "amdahl_pred_rattle": 2.333168405477029,
+      "amdahl_pred_backport": 2.252435567936855
+    },
+    "denoise_db4_sym_16k": {
+      "total_ns": 57633070,
+      "dwt_kernel_ns": 11195610,
+      "idwt_kernel_ns": 7034196,
+      "kernel_ns": 18229806,
+      "f_dwt": 0.1942567001896654,
+      "f_idwt": 0.12205138473449358,
+      "kernel_share_f": 0.316308084924159,
+      "kernel_calls": 160,
+      "gate_r_s_rattle": 4.453138580962156,
+      "gate_r_s_backport": 4.938171205626394,
+      "amdahl_pred_rattle": 1.324990686808531,
+      "amdahl_pred_backport": 1.3373532307363987
+    },
+    "denoise_sym4_per_64k": {
+      "total_ns": 247889176,
+      "dwt_kernel_ns": 39227012,
+      "idwt_kernel_ns": 29468256,
+      "kernel_ns": 68695268,
+      "f_dwt": 0.15824415020041052,
+      "f_idwt": 0.11887673546504507,
+      "kernel_share_f": 0.2771208856654556,
+      "kernel_calls": 160,
+      "gate_r_s_rattle": 4.4677021398289405,
+      "gate_r_s_backport": 4.691334625953829,
+      "amdahl_pred_rattle": 1.2740367346476278,
+      "amdahl_pred_backport": 1.2788542880975544
+    },
+    "bandpass_16k": {
+      "total_ns": 16595249,
+      "dwt_kernel_ns": 0,
+      "idwt_kernel_ns": 0,
+      "kernel_ns": 0,
+      "f_dwt": 0.0,
+      "f_idwt": 0.0,
+      "kernel_share_f": 0.0,
+      "kernel_calls": 0,
+      "gate_r_s_rattle": 1.0,
+      "gate_r_s_backport": 1.0,
+      "amdahl_pred_rattle": 1.0,
+      "amdahl_pred_backport": 1.0
+    }
+  },
+  "gate_m": {
+    "dwt_db4_sym_4k": {
+      "workload": {
+        "id": "dwt_db4_sym_4k",
+        "op": "dwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 4096,
+        "reps": 20
+      },
+      "total_samples": 65536,
+      "stock": {
+        "wall_s": {
+          "median": 0.0011855231499794173,
+          "ci95": [
+            0.0007434836999891559,
+            0.001279658100065717
+          ]
+        },
+        "msamples_per_s": 55.28023640967097,
+        "pmu": {
+          "cycles_median": 5681491.35,
+          "instructions_median": 14269062.45,
+          "ipc": 2.511499458676462
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.0004856346000451595,
+          "ci95": [
+            0.00038570614997297526,
+            0.0004996285000743228
+          ]
+        },
+        "msamples_per_s": 134.9491984177111,
+        "speedup": {
+          "median": 2.4411834532983745,
+          "ci95": [
+            1.5273009374969586,
+            3.2255710727334854
+          ]
+        },
+        "pmu": {
+          "cycles_median": 2168581.6,
+          "instructions_median": 4942012.95,
+          "ipc": 2.2789149137851212
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.000463138200029789,
+          "ci95": [
+            0.0003465533500275342,
+            0.0004895204499916872
+          ]
+        },
+        "msamples_per_s": 141.5041989535407,
+        "speedup": {
+          "median": 2.559761103496029,
+          "ci95": [
+            1.6072503170764179,
+            2.9812786238234312
+          ]
+        },
+        "pmu": {
+          "cycles_median": 2176140.3,
+          "instructions_median": 4215300.35,
+          "ipc": 1.9370535760033487
+        }
+      }
+    },
+    "dwt_db4_sym_16k": {
+      "workload": {
+        "id": "dwt_db4_sym_16k",
+        "op": "dwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 6
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.004063532833849119,
+          "ci95": [
+            0.002561888499864532,
+            0.004332894166509504
+          ]
+        },
+        "msamples_per_s": 64.5113527363056,
+        "pmu": {
+          "cycles_median": 19457420.833333332,
+          "instructions_median": 51737018.5,
+          "ipc": 2.658986457823183
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.0011535348330653505,
+          "ci95": [
+            0.001123271166458532,
+            0.0013218438331629538
+          ]
+        },
+        "msamples_per_s": 227.25278204507322,
+        "speedup": {
+          "median": 3.52267891473279,
+          "ci95": [
+            2.0889560143723305,
+            3.8807890734873354
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5475917.166666667,
+          "instructions_median": 14316407.166666666,
+          "ipc": 2.6144309219676227
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0011950398335708694,
+          "ci95": [
+            0.0008816754998406395,
+            0.0012252718333911616
+          ]
+        },
+        "msamples_per_s": 219.36005197140074,
+        "speedup": {
+          "median": 3.400332540972275,
+          "ci95": [
+            2.170650184941084,
+            4.611224837188669
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5460550.833333333,
+          "instructions_median": 11434924.333333334,
+          "ipc": 2.09409722248717
+        }
+      }
+    },
+    "dwt_db4_sym_64k": {
+      "workload": {
+        "id": "dwt_db4_sym_64k",
+        "op": "dwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 2
+      },
+      "total_samples": 1048576,
+      "stock": {
+        "wall_s": {
+          "median": 0.015891435999947134,
+          "ci95": [
+            0.010050393499113852,
+            0.017560172000230523
+          ]
+        },
+        "msamples_per_s": 65.98371600926991,
+        "pmu": {
+          "cycles_median": 75897031.0,
+          "instructions_median": 201361677.5,
+          "ipc": 2.653090309949015
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.004829285000596428,
+          "ci95": [
+            0.004397330500069074,
+            0.0050855729987233644
+          ]
+        },
+        "msamples_per_s": 217.1286225332525,
+        "speedup": {
+          "median": 3.2906395041884053,
+          "ci95": [
+            2.080307678915425,
+            3.8526257939261526
+          ]
+        },
+        "pmu": {
+          "cycles_median": 22971701.0,
+          "instructions_median": 51567752.5,
+          "ipc": 2.244838225083985
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0039903835004224675,
+          "ci95": [
+            0.0031136255001911195,
+            0.004243124998538406
+          ]
+        },
+        "msamples_per_s": 262.7757457119061,
+        "speedup": {
+          "median": 3.982433266944063,
+          "ci95": [
+            2.3913037426769423,
+            5.142231227688414
+          ]
+        },
+        "pmu": {
+          "cycles_median": 18568513.0,
+          "instructions_median": 40067430.5,
+          "ipc": 2.1578157874031163
+        }
+      }
+    },
+    "dwt_db4_per_16k": {
+      "workload": {
+        "id": "dwt_db4_per_16k",
+        "op": "dwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "PERIODIC",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 6
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.0037578181666807118,
+          "ci95": [
+            0.0024080768331865934,
+            0.0039901963336888
+          ]
+        },
+        "msamples_per_s": 69.7596286920802,
+        "pmu": {
+          "cycles_median": 17435841.5,
+          "instructions_median": 49118470.833333336,
+          "ipc": 2.8170978058806817
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.001201628833465899,
+          "ci95": [
+            0.0011138716666512967,
+            0.0013371844997891458
+          ]
+        },
+        "msamples_per_s": 218.157215189227,
+        "speedup": {
+          "median": 3.127270303461268,
+          "ci95": [
+            1.91466174891435,
+            3.6190526138222046
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5766001.166666667,
+          "instructions_median": 14259316.0,
+          "ipc": 2.4729991527634967
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0011731283332968208,
+          "ci95": [
+            0.0009902570000122068,
+            0.0012549661672286068
+          ]
+        },
+        "msamples_per_s": 223.45722335705727,
+        "speedup": {
+          "median": 3.2032455955779238,
+          "ci95": [
+            2.0481733316467188,
+            3.8330156445615224
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5424141.666666667,
+          "instructions_median": 11387658.666666666,
+          "ipc": 2.09943975774969
+        }
+      }
+    },
+    "idwt_db4_sym_16k": {
+      "workload": {
+        "id": "idwt_db4_sym_16k",
+        "op": "idwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.002933612125161744,
+          "ci95": [
+            0.0018870263747885474,
+            0.00314554037504422
+          ]
+        },
+        "msamples_per_s": 89.35877983035904,
+        "pmu": {
+          "cycles_median": 13856656.75,
+          "instructions_median": 37889268.625,
+          "ipc": 2.734373038792348
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.0011647484998320579,
+          "ci95": [
+            0.0010930883750006615,
+            0.0012678415000664245
+          ]
+        },
+        "msamples_per_s": 225.06489601643435,
+        "speedup": {
+          "median": 2.5186657253344684,
+          "ci95": [
+            1.6201148789293423,
+            2.877663368291074
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5606476.5,
+          "instructions_median": 10562526.5,
+          "ipc": 1.8839865823035198
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0012631552499442478,
+          "ci95": [
+            0.001070019874987338,
+            0.001331332500285498
+          ]
+        },
+        "msamples_per_s": 207.53110119406963,
+        "speedup": {
+          "median": 2.3224477951472915,
+          "ci95": [
+            1.5331811866025704,
+            2.77904459288527
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5910920.5,
+          "instructions_median": 10864551.125,
+          "ipc": 1.8380472423880512
+        }
+      }
+    },
+    "idwt_db4_per_16k": {
+      "workload": {
+        "id": "idwt_db4_per_16k",
+        "op": "idwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "PERIODIC",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 8
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.0029436648751470784,
+          "ci95": [
+            0.002056052624993754,
+            0.0031455729999834148
+          ]
+        },
+        "msamples_per_s": 89.0536155162371,
+        "pmu": {
+          "cycles_median": 14018604.25,
+          "instructions_median": 39913158.875,
+          "ipc": 2.847156404675594
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.0011015718750968517,
+          "ci95": [
+            0.001000752999971155,
+            0.0011983618746853608
+          ]
+        },
+        "msamples_per_s": 237.9726697152212,
+        "speedup": {
+          "median": 2.6722404063631955,
+          "ci95": [
+            2.0352916312081484,
+            3.1432061658312094
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5192275.75,
+          "instructions_median": 10581466.5,
+          "ipc": 2.0379246036769136
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0012183746252958372,
+          "ci95": [
+            0.0010630529995978577,
+            0.0012822638750549231
+          ]
+        },
+        "msamples_per_s": 215.15878167304086,
+        "speedup": {
+          "median": 2.4160589149107716,
+          "ci95": [
+            1.8492198802393265,
+            2.827292361174485
+          ]
+        },
+        "pmu": {
+          "cycles_median": 5824196.75,
+          "instructions_median": 10927089.875,
+          "ipc": 1.8761539735071622
+        }
+      }
+    },
+    "idwt_db4_sym_64k": {
+      "workload": {
+        "id": "idwt_db4_sym_64k",
+        "op": "idwt",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 2
+      },
+      "total_samples": 1048576,
+      "stock": {
+        "wall_s": {
+          "median": 0.010188734499024577,
+          "ci95": [
+            0.0076013164998585125,
+            0.010838223999598995
+          ]
+        },
+        "msamples_per_s": 102.91523447788201,
+        "pmu": {
+          "cycles_median": 47675402.5,
+          "instructions_median": 144582222.0,
+          "ipc": 3.032637679356771
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.003655136000816128,
+          "ci95": [
+            0.003279026999734924,
+            0.004036810998513829
+          ]
+        },
+        "msamples_per_s": 286.8774239223578,
+        "speedup": {
+          "median": 2.7875117360201123,
+          "ci95": [
+            1.9478830369752616,
+            3.154069187157263
+          ]
+        },
+        "pmu": {
+          "cycles_median": 17417960.0,
+          "instructions_median": 35166216.5,
+          "ipc": 2.018962984184141
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.004138467500524712,
+          "ci95": [
+            0.00388116699832608,
+            0.0042748694995680125
+          ]
+        },
+        "msamples_per_s": 253.37301787849057,
+        "speedup": {
+          "median": 2.461958320980594,
+          "ci95": [
+            1.8177600986290467,
+            2.705568698194198
+          ]
+        },
+        "pmu": {
+          "cycles_median": 19880020.5,
+          "instructions_median": 36420460.0,
+          "ipc": 1.8320132013948376
+        }
+      }
+    },
+    "denoise_db4_sym_16k": {
+      "workload": {
+        "id": "denoise_db4_sym_16k",
+        "op": "denoise",
+        "wavelet": "DB4",
+        "wname": "db4",
+        "ext": "SYMMETRIC",
+        "ext_c": "sym",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 2
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.013399151999692549,
+          "ci95": [
+            0.011456594998890068,
+            0.015502051999646937
+          ]
+        },
+        "msamples_per_s": 19.564223169198694,
+        "pmu": {
+          "cycles_median": 63623011.0,
+          "instructions_median": 131590071.0,
+          "ipc": 2.0682779537108043
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.01041829750101897,
+          "ci95": [
+            0.009447196500332211,
+            0.010889324999880046
+          ]
+        },
+        "msamples_per_s": 25.161884652877383,
+        "speedup": {
+          "median": 1.286117237329999,
+          "ci95": [
+            1.0643176894985105,
+            1.526729670191767
+          ]
+        },
+        "pmu": {
+          "cycles_median": 48598306.0,
+          "instructions_median": 66819468.0,
+          "ipc": 1.3749340974971431
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.010576450498774648,
+          "ci95": [
+            0.009977486499337829,
+            0.010865419999390724
+          ]
+        },
+        "msamples_per_s": 24.785631061230905,
+        "speedup": {
+          "median": 1.2668855209264138,
+          "ci95": [
+            1.079331197520688,
+            1.5101661031739748
+          ]
+        },
+        "pmu": {
+          "cycles_median": 48925582.5,
+          "instructions_median": 64278176.0,
+          "ipc": 1.3137948025452737
+        }
+      }
+    },
+    "denoise_sym4_per_64k": {
+      "workload": {
+        "id": "denoise_sym4_per_64k",
+        "op": "denoise",
+        "wavelet": "SYM4",
+        "wname": "sym4",
+        "ext": "PERIODIC",
+        "ext_c": "per",
+        "level": 5,
+        "n_ch": 16,
+        "n_samp": 65536,
+        "reps": 1
+      },
+      "total_samples": 1048576,
+      "stock": {
+        "wall_s": {
+          "median": 0.0626513610004622,
+          "ci95": [
+            0.051958942000055686,
+            0.06578033000187133
+          ]
+        },
+        "msamples_per_s": 16.736683501452816,
+        "pmu": {
+          "cycles_median": 298005249.0,
+          "instructions_median": 545432697.0,
+          "ipc": 1.8302788250551922
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.04678097999931197,
+          "ci95": [
+            0.04038263699840172,
+            0.04887665999922319
+          ]
+        },
+        "msamples_per_s": 22.414579600842522,
+        "speedup": {
+          "median": 1.339248579259854,
+          "ci95": [
+            1.0683322159060091,
+            1.513632678030859
+          ]
+        },
+        "pmu": {
+          "cycles_median": 215575682.0,
+          "instructions_median": 288296994.0,
+          "ipc": 1.3373354142977965
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.047078370000235736,
+          "ci95": [
+            0.04622856700007105,
+            0.04833504899943364
+          ]
+        },
+        "msamples_per_s": 22.272988635646254,
+        "speedup": {
+          "median": 1.3307886615477231,
+          "ci95": [
+            1.05443007658255,
+            1.4077384587054638
+          ]
+        },
+        "pmu": {
+          "cycles_median": 219419563.0,
+          "instructions_median": 278124724.0,
+          "ipc": 1.2675475249214674
+        }
+      }
+    },
+    "bandpass_16k": {
+      "workload": {
+        "id": "bandpass_16k",
+        "op": "bandpass",
+        "wavelet": null,
+        "wname": null,
+        "ext": null,
+        "ext_c": null,
+        "level": 0,
+        "n_ch": 16,
+        "n_samp": 16384,
+        "reps": 4
+      },
+      "total_samples": 262144,
+      "stock": {
+        "wall_s": {
+          "median": 0.0037445724992721807,
+          "ci95": [
+            0.003516795500217995,
+            0.0038176202497197664
+          ]
+        },
+        "msamples_per_s": 70.00638926097758,
+        "pmu": {
+          "cycles_median": 17872824.0,
+          "instructions_median": 31998575.75,
+          "ipc": 1.7903480585944336
+        }
+      },
+      "rattle": {
+        "wall_s": {
+          "median": 0.0037202187504590256,
+          "ci95": [
+            0.003456063500379969,
+            0.0038696857500326587
+          ]
+        },
+        "msamples_per_s": 70.46467360760839,
+        "speedup": {
+          "median": 1.0065463217210413,
+          "ci95": [
+            0.908806483882655,
+            1.0829115263139253
+          ]
+        },
+        "pmu": {
+          "cycles_median": 17699556.0,
+          "instructions_median": 31995613.0,
+          "ipc": 1.8077070972853782
+        }
+      },
+      "backport": {
+        "wall_s": {
+          "median": 0.0037338094998631277,
+          "ci95": [
+            0.003480111250610207,
+            0.00391922424933
+          ]
+        },
+        "msamples_per_s": 70.20818818142959,
+        "speedup": {
+          "median": 1.002882578612928,
+          "ci95": [
+            0.9111667283734218,
+            1.064431760900678
+          ]
+        },
+        "pmu": {
+          "cycles_median": 17602998.75,
+          "instructions_median": 31993549.0,
+          "ipc": 1.8175056110823162
+        }
+      }
+    }
+  }
+}

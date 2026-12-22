@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$DEMO_DIR/../../../.." && pwd)"
+UPSTREAM_DIR="$REPO_ROOT/dsp_flow/brainflow/upstream"
+WORK="$DEMO_DIR/work"
+RATTLE_SO="$REPO_ROOT/prototypes/bazel-bin/wavelib/libwavelib_rattle.so"
+
+"$DEMO_DIR/fetch"
+
+if [[ ! -f "$RATTLE_SO" ]]; then
+    echo "Building proved Rattle library //wavelib:libwavelib_rattle.so..."
+    (cd "$REPO_ROOT/prototypes" && bazel build //wavelib:libwavelib_rattle.so)
+fi
+
+echo "[1/6] Staging read-only copy of BrainFlow upstream into $WORK/src-brainflow..."
+mkdir -p "$WORK"
+if [[ ! -d "$WORK/src-brainflow/src" ]]; then
+    cp -a "$UPSTREAM_DIR" "$WORK/src-brainflow"
+    rm -rf "$WORK/src-brainflow/.git"
+fi
+
+echo "[2/6] Building Arm A (stock BrainFlow CMake Release, -O3 -DNDEBUG)..."
+cmake -S "$WORK/src-brainflow" -B "$WORK/build-stock" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBRAINFLOW_COPY_TO_PACKAGE_DIRS=OFF \
+    -DBUILD_SYNCHRONI_SDK=OFF \
+    -DBUILD_OYMOTION_SDK=OFF \
+    -DBUILD_BLUETOOTH=OFF \
+    -DBUILD_BLE=OFF \
+    -DBUILD_ONNX=OFF \
+    -DBUILD_TESTS=OFF \
+    -DBUILD_PERIPHERY=OFF \
+    -DUSE_LIBFTDI=OFF \
+    -DUSE_OPENMP=OFF
+cmake --build "$WORK/build-stock" --target DataHandler BoardController -j8
+
+# Exact C++ flags matching BrainFlow's Release CMake configuration:
+BF_CXXFLAGS="-O3 -DNDEBUG -std=gnu++11 -fPIC -fvisibility=hidden -I$WORK/src-brainflow/third_party/wavelib/header -I$WORK/src-brainflow/third_party/wavelib/src"
+
+WAVELIB_DIR="$WORK/build-stock/CMakeFiles/WaveLib.dir/third_party/wavelib/src"
+DH_DIR="$WORK/build-stock/CMakeFiles/DataHandler.dir/src/data_handler"
+
+# All unmodified DataHandler + static dependency archives (DSPFilters, kissfft)
+# and all unmodified WaveLib objects EXCEPT wavelib.cpp.o:
+DH_OBJS=(
+    "$DH_DIR/band_power_context.cpp.o"
+    "$DH_DIR/data_handler.cpp.o"
+    "$DH_DIR/signal_processing.cpp.o"
+    "$DH_DIR/signal_metrics.cpp.o"
+    "$DH_DIR/signal_quality.cpp.o"
+    "$DH_DIR/decomposition.cpp.o"
+    "$DH_DIR/fastica.cpp.o"
+)
+
+WAVELIB_OTHER_OBJS=()
+for obj in "$WAVELIB_DIR"/*.o; do
+    if [[ "$(basename "$obj")" != "wavelib.cpp.o" ]]; then
+        WAVELIB_OTHER_OBJS+=("$obj")
+    fi
+done
+
+DSPFILTERS_A="$WORK/build-stock/libDSPFilters.a"
+KISSFFT_A="$WORK/build-stock/libkissfft-double.a"
+
+stage_python_pkg() {
+    local arm="$1"
+    local dst="$WORK/pkg-$arm"
+    rm -rf "$dst"
+    mkdir -p "$dst"
+    cp -a "$UPSTREAM_DIR/python_package/brainflow" "$dst/brainflow"
+    mkdir -p "$dst/brainflow/lib"
+    cp -f "$WORK/src-brainflow/compiled/libBoardController.so" "$dst/brainflow/lib/libBoardController.so"
+}
+
+echo "[3/6] Staging Arm A (Stock) + Gate-R stock harness..."
+stage_python_pkg "stock"
+cp -f "$WORK/src-brainflow/compiled/libDataHandler.so" "$WORK/pkg-stock/brainflow/lib/libDataHandler.so"
+
+mkdir -p "$WORK/variant-src" "$WORK/variant-objs" "$WORK/gate-r"
+g++ $BF_CXXFLAGS -c "$DEMO_DIR/gate_r_bench.cpp" -o "$WORK/variant-objs/gate_r_bench.o"
+g++ -shared -o "$WORK/gate-r/libgate_r_stock.so" \
+    "$WORK/variant-objs/gate_r_bench.o" \
+    "$WAVELIB_DIR/wavelib.cpp.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    -lm
+
+echo "[4/6] Building Arm B1 (Proved Rattle Opt libDataHandler.so + Gate-R harness)..."
+stage_python_pkg "rattle"
+cp -f "$RATTLE_SO" "$WORK/pkg-rattle/brainflow/lib/libwavelib_rattle.so"
+chmod 755 "$WORK/pkg-rattle/brainflow/lib/libwavelib_rattle.so"
+
+python3 "$DEMO_DIR/patch_wavelib.py" \
+    "$WORK/src-brainflow/third_party/wavelib/src/wavelib.cpp" \
+    rattle \
+    "$WORK/variant-src/wavelib_rattle.cpp"
+g++ $BF_CXXFLAGS -c "$WORK/variant-src/wavelib_rattle.cpp" -o "$WORK/variant-objs/wavelib_rattle.o"
+
+g++ -shared -Wl,-soname,libDataHandler.so -o "$WORK/pkg-rattle/brainflow/lib/libDataHandler.so" \
+    "${DH_OBJS[@]}" \
+    "$WORK/variant-objs/wavelib_rattle.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    "$DSPFILTERS_A" "$KISSFFT_A" \
+    -L"$WORK/pkg-rattle/brainflow/lib" -l:libwavelib_rattle.so \
+    -Wl,-rpath,'$ORIGIN' -lpthread -ldl -lm
+
+cp -f "$RATTLE_SO" "$WORK/gate-r/libwavelib_rattle.so"
+chmod 755 "$WORK/gate-r/libwavelib_rattle.so"
+g++ -shared -o "$WORK/gate-r/libgate_r_rattle.so" \
+    "$WORK/variant-objs/gate_r_bench.o" \
+    "$WORK/variant-objs/wavelib_rattle.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    -L"$WORK/gate-r" -l:libwavelib_rattle.so \
+    -Wl,-rpath,'$ORIGIN' -lm
+
+echo "[5/6] Building Arm B2 (Pure-Rust Backport libDataHandler.so + Gate-R harness)..."
+stage_python_pkg "backport"
+CARGO_TARGET_DIR="$WORK/cargo-target" cargo build \
+    --manifest-path "$DEMO_DIR/backport_ffi/Cargo.toml" \
+    --release --offline
+
+python3 "$DEMO_DIR/patch_wavelib.py" \
+    "$WORK/src-brainflow/third_party/wavelib/src/wavelib.cpp" \
+    backport \
+    "$WORK/variant-src/wavelib_backport.cpp"
+g++ $BF_CXXFLAGS -c "$WORK/variant-src/wavelib_backport.cpp" -o "$WORK/variant-objs/wavelib_backport.o"
+
+g++ -shared -Wl,-soname,libDataHandler.so -Wl,--exclude-libs,ALL \
+    -o "$WORK/pkg-backport/brainflow/lib/libDataHandler.so" \
+    "${DH_OBJS[@]}" \
+    "$WORK/variant-objs/wavelib_backport.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    "$DSPFILTERS_A" "$KISSFFT_A" \
+    -lgcc_s \
+    "$WORK/cargo-target/release/libwavelib_backport_ffi.a" \
+    -lpthread -ldl -lm
+
+g++ -shared -o "$WORK/gate-r/libgate_r_backport.so" \
+    "$WORK/variant-objs/gate_r_bench.o" \
+    "$WORK/variant-objs/wavelib_backport.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    "$WORK/cargo-target/release/libwavelib_backport_ffi.a" \
+    -lpthread -ldl -lm
+
+echo "[6/6] Building Gate-P profiling shim (stock + nanosecond kernel timer)..."
+stage_python_pkg "profile"
+python3 "$DEMO_DIR/patch_wavelib.py" \
+    "$WORK/src-brainflow/third_party/wavelib/src/wavelib.cpp" \
+    profile \
+    "$WORK/variant-src/wavelib_profile.cpp"
+g++ $BF_CXXFLAGS -c "$WORK/variant-src/wavelib_profile.cpp" -o "$WORK/variant-objs/wavelib_profile.o"
+
+g++ -shared -Wl,-soname,libDataHandler.so -o "$WORK/pkg-profile/brainflow/lib/libDataHandler.so" \
+    "${DH_OBJS[@]}" \
+    "$WORK/variant-objs/wavelib_profile.o" \
+    "${WAVELIB_OTHER_OBJS[@]}" \
+    "$DSPFILTERS_A" "$KISSFFT_A" \
+    -lpthread -ldl -lm
+
+echo "Done! Libraries built:"
+ls -lh "$WORK"/pkg-{stock,rattle,backport,profile}/brainflow/lib/libDataHandler.so
+echo "Rattle libDataHandler.so dependencies:"
+ldd "$WORK/pkg-rattle/brainflow/lib/libDataHandler.so" | grep -E "wavelib|rattle" || true

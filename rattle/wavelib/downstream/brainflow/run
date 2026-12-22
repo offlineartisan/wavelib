@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$DEMO_DIR/../../../.." && pwd)"
+UPSTREAM_DIR="$REPO_ROOT/dsp_flow/brainflow/upstream"
+WORK="$DEMO_DIR/work"
+PY="$WORK/venv/bin/python"
+
+if [[ ! -f "$WORK/pkg-rattle/brainflow/lib/libDataHandler.so" || ! -f "$WORK/pkg-backport/brainflow/lib/libDataHandler.so" ]]; then
+    "$DEMO_DIR/build"
+fi
+
+echo "=== Verifying BrainFlow upstream decomposition_regression.py, wavelet_buffer_size.py & pytest suite across all 3 arms ==="
+for arm in stock rattle backport; do
+    echo "--- tests arm=$arm ---"
+    PYTHONPATH="$WORK/pkg-$arm" "$PY" "$UPSTREAM_DIR/python_package/examples/tests/decomposition_regression.py"
+    PYTHONPATH="$WORK/pkg-$arm" "$PY" "$UPSTREAM_DIR/python_package/examples/tests/wavelet_buffer_size.py"
+    PYTHONPATH="$WORK/pkg-$arm" "$WORK/venv/bin/pytest" -q "$DEMO_DIR/test_wavelet_suite.py"
+done
+
+echo "=== Running Gates R, P, and M ==="
+"$PY" "$DEMO_DIR/bench_brainflow.py" "$@"

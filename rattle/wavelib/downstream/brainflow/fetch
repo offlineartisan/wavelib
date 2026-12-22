@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$DEMO_DIR/../../../.." && pwd)"
+UPSTREAM_DIR="$REPO_ROOT/dsp_flow/brainflow/upstream"
+PINNED_SHA="c2f37279248e588b6acfe093e64fbeca1990019e"
+WORK="$DEMO_DIR/work"
+
+mkdir -p "$WORK"
+
+if [[ ! -d "$UPSTREAM_DIR/.git" ]]; then
+    echo "ERROR: expected BrainFlow upstream clone at $UPSTREAM_DIR" >&2
+    exit 1
+fi
+
+ACTUAL_SHA="$(git -C "$UPSTREAM_DIR" rev-parse HEAD)"
+if [[ "$ACTUAL_SHA" != "$PINNED_SHA" ]]; then
+    echo "ERROR: expected BrainFlow SHA $PINNED_SHA, got $ACTUAL_SHA" >&2
+    exit 1
+fi
+
+if [[ ! -x "$WORK/venv/bin/python" ]]; then
+    echo "Creating Python 3.12 venv in $WORK/venv with numpy and pytest..."
+    uv venv --python 3.12 "$WORK/venv"
+    uv pip install --python "$WORK/venv/bin/python" "numpy>=2.0,<3" pytest
+fi
+
+echo "Verified brainflow-dev/brainflow @ $ACTUAL_SHA and Python venv at $WORK/venv (SYNTHETIC_BOARD EEG; no external dataset required)."
