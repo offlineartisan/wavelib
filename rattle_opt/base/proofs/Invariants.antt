@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget, ◌≤◌, ◌-◌, ◌≡◌, length
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Rattle.tree_base.crate.given use pair-given, split-given
+from Rattle.tree_base.specs use prefix, analysis
+from RattleIeee.Float use canonicalize
+
+abbrev pub pair {𝓁} : pair-given {𝓁, _}
+pair = record {
+  loop-j = λ now. (now.j ≤ length now.a.now)
+    × (canonicalize now.sa ≡ analysis now.x.now now.a.now now.t now.j)
+    × (canonicalize now.sb ≡ analysis now.x.now now.b.now now.t now.j);
+  loop-j-measure = λ now. length now.a - now.j;
+}
+
+abbrev pub split {𝓁} : split-given {𝓁, _}
+split = record {
+  loop-i = λ now. (now.i ≤ length now.low.old)
+    × (length now.low.old ≡ length now.args.low.old)
+    × (length now.high.old ≡ length now.args.high.old)
+    × (prefix now.x.now now.a.now now.low.old now.i)
+    × (prefix now.x.now now.b.now now.high.old now.i);
+  loop-i-measure = λ now. length now.low - now.i;
+}

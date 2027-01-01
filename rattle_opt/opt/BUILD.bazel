@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+rattle_library(
+    name = "tree_opt",
+    proved = True,
+    deps = ["//base:tree_base", "@rattle//library/std", "@rattle_dsp_proofs//dsp_core"],
+    visibility = ["//:__subpackages__"],
+)
+rattle_test(name = "tree_opt_test", size = "small", crate = ":tree_opt")

@@ -1,0 +1,19 @@
+#![targets("x86_64-linux")]
+#![total]
+ghost { from Rattle.tree_base.specs use prefix };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tree_base(x: &[f64], a: &[f64], b: &[f64], low: &mut [f64], high: &mut [f64])
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (length low.old ≡ length high.old) × (length low.old ≤ length x.now) }
+    ensures { (length low.new ≡ length low.old) × (length high.new ≡ length high.old) × (prefix x.now a.now low.new (length low.old)) × (prefix x.now b.now high.new (length high.old)) }
+{
+    tree_base::split(x,a,b,low,high);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tree_opt(x: &[f64], a: &[f64], b: &[f64], low: &mut [f64], high: &mut [f64])
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (length low.old ≡ length high.old) × (length low.old ≤ length x.now) }
+    ensures { (length low.new ≡ length low.old) × (length high.new ≡ length high.old) × (prefix x.now a.now low.new (length low.old)) × (prefix x.now b.now high.new (length high.old)) }
+{
+    tree_opt::split(x,a,b,low,high);
+}

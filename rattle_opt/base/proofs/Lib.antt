@@ -1,0 +1,8 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.dsp_core.specs.Lemmas.Canon use canon
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use elem_lane_f64_rec
+from Rattle.tree_base.specs use step
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_set_other, at_set_same
+pub ruleset default_tactic = (auto, canon, elem_lane_f64_rec, step, at_set_other, at_set_same)

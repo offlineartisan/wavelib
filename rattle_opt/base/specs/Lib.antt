@@ -1,0 +1,25 @@
+from Prim.Native.Nat use ℕ, suc, zero, ◌+◌, ◌*◌, ◌-◌, ◌<◌
+from Rattle.dsp_core.specs.Dot use fir_mac64
+from Rattle.dsp_core.specs.Lanes use zero64, lane_f64
+from RattleIeee.Float use Float, canonicalize
+from native.List use length, get_elem?
+from native.Bool use ltb
+from std.Bool use cond
+from std.List use List
+from std.Option use some
+from std.Path use ap, ◌≡◌
+
+abbrev pub mirror : ℕ → ℕ → ℕ → ℕ
+mirror n t j = cond (ltb t j) (j - t - 1) (cond (ltb (t - j) n) (t - j) (2 * n - (t - j) - 1))
+
+abbrev pub analysis : List Float → List Float → ℕ → ℕ → Float
+analysis _ _ _ zero = zero64
+analysis x h t (suc j) = fir_mac64 (analysis x h t j) (lane_f64 h j) (lane_f64 x (mirror (length x) t j))
+
+pub step : (x h : List Float) (t j : ℕ) →
+    analysis x h t (j + 1) ≡ fir_mac64 (analysis x h t j) (lane_f64 h j) (lane_f64 x (mirror (length x) t j))
+step x h t j = let e : j + 1 ≡ suc j = omega in ap (analysis x h t) e
+
+abbrev pub prefix : List Float → List Float → List Float → ℕ → Type 0
+prefix x h out i = (k : ℕ) (v : Float) → k < i → get_elem? out k ≡ some v →
+    canonicalize v ≡ analysis x h (2 * k + 1) (length h)

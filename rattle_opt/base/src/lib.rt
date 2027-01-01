@@ -1,0 +1,54 @@
+#![targets("x86_64-linux")]
+#![total]
+use dsp_core::fir_mac64;
+ghost { from RattleIeee.Float use canonicalize };
+
+#[inline(always)]
+pub fn reflect(n: usize, t: usize, j: usize) -> usize
+    requires { (j < n) × (n ≤ 1073741824) × (t < 2 * n) }
+    ensures { (result < n) × (result ≡ specs.mirror n t j) }
+{
+    if t < j { return j - t - 1; }
+    let d = t - j;
+    if d < n { return d; }
+    2 * n - d - 1
+}
+
+#[inline(always)]
+pub fn pair(x: &[f64], a: &[f64], b: &[f64], t: usize) -> (f64,f64)
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (t < 2 * length x.now) }
+    ensures { (canonicalize result.0 ≡ specs.analysis x.now a.now t (length a.now)) × (canonicalize result.1 ≡ specs.analysis x.now b.now t (length b.now)) }
+{
+    let mut sa = 0.0;
+    let mut sb = 0.0;
+    let mut j = 0usize;
+    while j < a.len() {
+        let v = x[reflect(x.len(), t, j)];
+        sa = fir_mac64(sa, a[j], v);
+        sb = fir_mac64(sb, b[j], v);
+        j += 1;
+    }
+    (sa,sb)
+}
+
+pub fn split(x: &[f64], a: &[f64], b: &[f64], low: &mut [f64], high: &mut [f64])
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (length low.old ≡ length high.old) × (length low.old ≤ length x.now) }
+    ensures { (length low.new ≡ length low.old) × (length high.new ≡ length high.old) × (specs.prefix x.now a.now low.new (length low.old)) × (specs.prefix x.now b.now high.new (length high.old)) }
+{
+    let mut i = 0usize;
+    while i < low.len() {
+        let (u,v) = pair(x,a,b,2*i+1);
+        low[i] = u;
+        high[i] = v;
+        i += 1;
+    }
+}
+
+#[test]
+fn smoke() panics_only_if { ⊤ } {
+    let x = [1.0,2.0,3.0,4.0];
+    let mut low = [0.0;3];
+    let mut high = [0.0;3];
+    split(&x,&[1.0,0.0],&[0.0,1.0],&mut low,&mut high);
+    assert!(low[0] == 2.0 && high[2] == 4.0);
+}

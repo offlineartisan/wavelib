@@ -1,0 +1,50 @@
+#![targets("x86_64-linux")]
+#![total]
+use dsp_core::fir_mac64;
+ghost { from RattleIeee.Float use canonicalize };
+
+ghost { from Rattle.tree_base.specs use analysis, prefix };
+
+#[inline(always)]
+pub fn interior(x: &[f64], a: &[f64], b: &[f64], t: usize) -> (f64,f64)
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (t < length x.now) × (length a.now ≤ t + 1) }
+    ensures { (canonicalize result.0 ≡ analysis x.now a.now t (length a.now)) × (canonicalize result.1 ≡ analysis x.now b.now t (length b.now)) }
+{
+    let mut sa = 0.0;
+    let mut sb = 0.0;
+    let mut j = 0usize;
+    while j < a.len() {
+        let v = x[t-j];
+        sa = fir_mac64(sa, a[j], v);
+        sb = fir_mac64(sb, b[j], v);
+        j += 1;
+    }
+    (sa,sb)
+}
+
+pub fn split(x: &[f64], a: &[f64], b: &[f64], low: &mut [f64], high: &mut [f64])
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ length x.now) × (length x.now ≤ 1073741824) × (length low.old ≡ length high.old) × (length low.old ≤ length x.now) }
+    ensures { (length low.new ≡ length low.old) × (length high.new ≡ length high.old) × (prefix x.now a.now low.new (length low.old)) × (prefix x.now b.now high.new (length high.old)) }
+{
+    let mut i = 0usize;
+    while i < low.len() {
+        let t = 2*i+1;
+        let (u,v) = if t < x.len() && a.len() <= t+1 {
+            interior(x,a,b,t)
+        } else {
+            tree_base::pair(x,a,b,t)
+        };
+        low[i] = u;
+        high[i] = v;
+        i += 1;
+    }
+}
+
+#[test]
+fn smoke() panics_only_if { ⊤ } {
+    let x = [1.0,2.0,3.0,4.0];
+    let mut low = [0.0;3];
+    let mut high = [0.0;3];
+    split(&x,&[1.0,0.0],&[0.0,1.0],&mut low,&mut high);
+    assert!(low[0] == 2.0 && high[2] == 4.0);
+}
